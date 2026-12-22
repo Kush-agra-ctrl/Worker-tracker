@@ -1,4 +1,4 @@
-var C = 'wt-v1';
+var C = 'wt-v2';
 var LIBS = [
   'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'
@@ -21,14 +21,14 @@ self.addEventListener('activate', function (e) {
 self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET') return;
-  var same = new URL(req.url).origin === location.origin;
-  if (same) {
+  var u = new URL(req.url);
+  if (u.origin === location.origin) {
     e.respondWith(fetch(req).then(function (res) {
       var copy = res.clone();
       caches.open(C).then(function (c) { c.put(req, copy); });
       return res;
     }).catch(function () { return caches.match(req, { ignoreSearch: true }).then(function (r) { return r || caches.match('index.html'); }); }));
-  } else {
+  } else if (u.hostname === 'cdnjs.cloudflare.com') {
     e.respondWith(caches.match(req).then(function (r) {
       return r || fetch(req).then(function (res) {
         var copy = res.clone();

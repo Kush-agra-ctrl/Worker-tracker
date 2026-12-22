@@ -23,7 +23,7 @@ header{display:flex;justify-content:space-between;align-items:center;margin-bott
 h1{font-size:20px;margin:0}
 button,input,select{font:inherit;color:inherit}
 .lg{background:var(--card);border:1px solid var(--ln);border-radius:8px;padding:6px 10px;cursor:pointer}
-nav{display:flex;gap:6px;margin-bottom:12px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
 nav button{flex:1;padding:10px;border:1px solid var(--ln);background:var(--card);border-radius:10px;cursor:pointer;font-weight:600}
 nav button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 .c{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:12px;margin-bottom:10px}
@@ -40,26 +40,73 @@ input,select{width:100%;padding:9px;border:1px solid var(--ln);border-radius:8px
 .x{background:none;border:0;color:var(--no);cursor:pointer;font-size:13px}
 .big{font-size:18px;font-weight:700}
 a.wa{display:inline-block;margin-top:8px;color:var(--ok);font-weight:600;text-decoration:none}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));background:var(--tx);color:var(--bg);padding:10px 12px;border-radius:10px;display:none;z-index:9}
 </style>
 </head>
 <body>
 <div class="w">
 <header><h1 id="ti">Worker Tracker</h1><button class="lg" id="lg"></button></header>
+<div class="sm" id="who" style="margin:-4px 0 8px"></div>
 <nav id="nv"></nav>
 <main id="m"></main>
 </div>
+<div id="toast"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 var DL={save:function(o){var u=URL.createObjectURL(new Blob([o.data]));var a=document.createElement('a');a.href=u;a.download=o.filename;document.body.appendChild(a);a.click();setTimeout(function(){a.remove();URL.revokeObjectURL(u)},1500);return Promise.resolve()}};
-var T={en:{att:'Attendance',wk:'Workers',wg:'Wages',date:'Date',name:'Name',phone:'Phone (WhatsApp)',rate:'Wage for 8 hours (₹)',site:'Site',add:'Add worker',P:'Present',H:'Half day',A:'Absent',ot:'Working hours today',none:'No workers yet. Add them in the Workers tab.',month:'Month',days:'Hours worked',gross:'Earned',adv:'Advance',net:'To pay',addadv:'Add advance',amt:'Amount (₹)',worker:'Worker',share:'Send on WhatsApp',del:'Remove',total:'Total to pay',sample:'Load sample workers',note:'Pay = hours worked × (8-hour wage ÷ 8). Data stays on this phone.',hrs:'OT',dw:'Wage for the day',xl:'Download Excel sheet',xe:'Excel download is not available here. Please open this page in a browser.',xn:'Add workers and attendance first.',role:'Category (painter, mason, labour...)',roles:['Painter','Mason','Labour (Helper)','Tile worker','Supervisor','Carpenter','False ceiling worker','Electrician','Plumber','Welder'],sl:'Slips',wkst:'Week starts on',pay:'Pay now',paidbtn:'Mark as paid',paidon:'Paid on',undo:'Undo paid',owed:'Advance still owed',pdf:'Download all slips (PDF)'},
+var T={en:{att:'Attendance',wk:'Workers',wg:'Wages',date:'Date',name:'Name',phone:'Phone (WhatsApp)',rate:'Wage for 8 hours (₹)',site:'Site',add:'Add worker',P:'Present',H:'Half day',A:'Absent',ot:'Working hours today',none:'No workers yet. Add them in the Workers tab.',month:'Month',days:'Hours worked',gross:'Earned',adv:'Advance',net:'To pay',addadv:'Add advance',amt:'Amount (₹)',worker:'Worker',share:'Send on WhatsApp',del:'Remove',total:'Total to pay',sample:'Load sample workers',note:'Pay = hours worked × (8-hour wage ÷ 8). Data stays on this phone.',hrs:'OT',dw:'Wage for the day',xl:'Download Excel sheet',xe:'Excel download is not available here. Please open this page in a browser.',xn:'Add workers and attendance first.',role:'Category (painter, mason, labour...)',roles:['Painter','Mason','Labour (Helper)','Tile worker','Supervisor','Carpenter','False ceiling worker','Electrician','Plumber','Welder'],sl:'Slips',hs:'History',tm:'Team',sure:'Remove this worker and all his records?',hnote:'Every change by every team member, newest first. This list cannot be edited.',hnone:'No changes recorded yet.',tmnote:'Everyone listed here can see and edit all data. Only the owner can add or remove people. A new person must sign up with the same email and confirm it.',wkst:'Week starts on',pay:'Pay now',paidbtn:'Mark as paid',paidon:'Paid on',undo:'Undo paid',owed:'Advance still owed',pdf:'Download all slips (PDF)'},
 hi:{att:'हाज़िरी',wk:'मज़दूर',wg:'मज़दूरी',date:'तारीख़',name:'नाम',phone:'फ़ोन (WhatsApp)',rate:'8 घंटे की मज़दूरी (₹)',site:'साइट',add:'मज़दूर जोड़ें',P:'हाज़िर',H:'आधा दिन',A:'गैरहाज़िर',ot:'आज के काम के घंटे',none:'अभी कोई मज़दूर नहीं। “मज़दूर” टैब में जोड़ें।',month:'महीना',days:'कुल घंटे',gross:'कमाई',adv:'एडवांस',net:'देना है',addadv:'एडवांस जोड़ें',amt:'रकम (₹)',worker:'मज़दूर',share:'WhatsApp पर भेजें',del:'हटाएं',total:'कुल देना है',sample:'नमूना मज़दूर जोड़ें',note:'मज़दूरी = काम के घंटे × (8 घंटे की मज़दूरी ÷ 8)। डेटा इसी फ़ोन में रहता है।',hrs:'ओटी',dw:'आज की मज़दूरी',xl:'Excel शीट डाउनलोड करें',xe:'यहाँ Excel डाउनलोड उपलब्ध नहीं है। इस पेज को ब्राउज़र में खोलें।',xn:'पहले मज़दूर और हाज़िरी जोड़ें।',role:'काम का प्रकार (लिखें या चुनें)',roles:['पेंटर','राजमिस्त्री','मज़दूर (हेल्पर)','टाइल मिस्त्री','सुपरवाइज़र','बढ़ई','फॉल्स सीलिंग वर्कर','इलेक्ट्रीशियन','प्लंबर','वेल्डर'],sl:'पर्ची',wkst:'सप्ताह की शुरुआत',pay:'अभी देना है',paidbtn:'भुगतान हो गया',paidon:'भुगतान की तारीख़',undo:'भुगतान रद्द करें',owed:'एडवांस अभी बाकी',pdf:'सभी पर्चियाँ डाउनलोड करें (PDF)'}};
-var S={workers:[],att:{},adv:[],lang:'en'},tab='att',today=new Date().toISOString().slice(0,10),day=today,mon=today.slice(0,7);
-try{var raw=localStorage.getItem('wt1');if(raw){S=JSON.parse(raw)}}catch(e){}
-S.paid=S.paid||{};
-Object.keys(S.att).forEach(function(k){Object.keys(S.att[k]).forEach(function(i){var r=S.att[k][i];if(r.h==null&&r.s){r.h=(r.s==='P'?8:r.s==='H'?4:0)+(+r.ot||0)}})});
-function save(){try{localStorage.setItem('wt1',JSON.stringify(S))}catch(e){}}
-function t(k){return T[S.lang][k]}
+var S={workers:[],att:{},adv:[],paid:{},lang:'en'},tab='att',today=new Date().toISOString().slice(0,10),day=today,mon=today.slice(0,7);
+try{S.lang=localStorage.getItem('wt_lang')||'en'}catch(e){}
+function save(){try{localStorage.setItem('wt_lang',S.lang)}catch(e){}}
+var KEY='sb_publishable_2HKdQam7zFqVGl7cXPjNYw_I_hnKg_1',URL_='https://roehzxuuxyagxdmpkalb.supabase.co',SS=null,CO=null,MB=[],HS=[],view='boot',gmsg='';
+try{SS=JSON.parse(localStorage.getItem('wt_sess'))}catch(e){}
+function setSess(j){SS=j?{at:j.access_token,rt:j.refresh_token,exp:Date.now()/1000+(j.expires_in||3600),uid:j.user.id,email:j.user.email}:null;try{if(SS)localStorage.setItem('wt_sess',JSON.stringify(SS));else localStorage.removeItem('wt_sess')}catch(e){}}
+async function api(path,o){o=o||{};var h={apikey:KEY,'Content-Type':'application/json'};
+if(SS&&!o.anon){if(SS.exp-60<Date.now()/1000)await refresh();if(SS)h.Authorization='Bearer '+SS.at}
+Object.assign(h,o.headers||{});
+var r=await fetch(URL_+path,{method:o.method||'GET',headers:h,body:o.body!==undefined?JSON.stringify(o.body):undefined});
+var x=await r.text(),j=null;try{j=x?JSON.parse(x):null}catch(e){}
+if(!r.ok){if(r.status===401&&SS&&!o.anon){setSess(null);view='auth';draw()}throw new Error((j&&(j.message||j.msg||j.error_description||j.error))||('Error '+r.status))}
+return{j:j}}
+async function refresh(){try{var r=await api('/auth/v1/token?grant_type=refresh_token',{method:'POST',anon:1,body:{refresh_token:SS.rt}});setSess(r.j)}catch(e){setSess(null);view='auth';throw e}}
+async function all(p){var out=[],f=0;for(;;){var r=await api(p+'&limit=1000&offset='+f);out=out.concat(r.j||[]);if((r.j||[]).length<1000)break;f+=1000}return out}
+async function loadAll(){var c='company_id=eq.'+CO.id,since=addDays(today,-400);
+var R=await Promise.all([all('/rest/v1/workers?'+c+'&order=created_at,id'),all('/rest/v1/attendance?'+c+'&work_date=gte.'+since+'&select=worker_id,work_date,hours&order=work_date,worker_id'),all('/rest/v1/advances?'+c+'&select=id,worker_id,adv_date,amount&order=adv_date,id'),all('/rest/v1/paid_slips?'+c+'&select=worker_id,week_start,paid_on&order=week_start,worker_id'),all('/rest/v1/members?'+c+'&select=id,user_id,email,role&order=created_at,id')]);
+S.workers=R[0].map(function(w){return{id:w.id,name:w.name,phone:w.phone||'',wage:+w.wage,site:w.site||'',role:w.category||''}});
+S.att={};R[1].forEach(function(a){(S.att[a.work_date]=S.att[a.work_date]||{})[a.worker_id]={h:+a.hours}});
+S.adv=R[2].map(function(a){return{id:a.id,wid:a.worker_id,date:a.adv_date,amt:+a.amount}});
+S.paid={};R[3].forEach(function(p){S.paid[p.week_start+'|'+p.worker_id]=p.paid_on});MB=R[4]}
+async function openApp(){await api('/rest/v1/rpc/claim_invites',{method:'POST',body:{}});
+var r=await api('/rest/v1/members?select=company_id,role,companies(name)&user_id=eq.'+SS.uid+'&order=created_at');
+if(!r.j.length){view='company';return}
+CO={id:r.j[0].company_id,name:r.j[0].companies.name,role:r.j[0].role};await loadAll();view='app'}
+async function start(){var hs=location.hash.slice(1);
+if(hs.indexOf('access_token=')>=0){var q=new URLSearchParams(hs);try{history.replaceState(null,'',location.pathname)}catch(e){}
+try{var u=await fetch(URL_+'/auth/v1/user',{headers:{apikey:KEY,Authorization:'Bearer '+q.get('access_token')}}).then(function(r){return r.json()});
+setSess({access_token:q.get('access_token'),refresh_token:q.get('refresh_token'),expires_in:+q.get('expires_in'),user:u});gmsg='Email confirmed.'}catch(e){}}
+if(!SS){view='auth';return draw()}
+try{await openApp()}catch(e){gmsg=e.message;setSess(null);view='auth'}draw()}
+async function logout(){try{await api('/auth/v1/logout',{method:'POST'})}catch(e){}setSess(null);CO=null;S.workers=[];S.att={};S.adv=[];S.paid={};MB=[];HS=[];view='auth';gmsg='';draw()}
+function msg(x){var e=document.getElementById('toast');e.textContent=x;e.style.display=x?'block':'none';clearTimeout(msg.t);if(x)msg.t=setTimeout(function(){e.style.display='none'},4500)}
+async function run(f){try{await f()}catch(e){msg(e.message||String(e))}}
+function C(){return CO.id}
+function g(i){return document.getElementById(i).value}
+async function loadHist(){HS=(await api('/rest/v1/history?company_id=eq.'+CO.id+'&order=at.desc&limit=300')).j||[]}
+async function setHours(w,d,h){var r=(S.att[d]=S.att[d]||{});
+if(h==null||isNaN(h)){await api('/rest/v1/attendance?worker_id=eq.'+w+'&work_date=eq.'+d,{method:'DELETE'});delete r[w]}
+else{await api('/rest/v1/attendance?on_conflict=worker_id,work_date',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:{company_id:C(),worker_id:w,work_date:d,hours:h}});r[w]={h:h}}}
+function chg(f,o,n){return f+': '+(o==null?'—':o)+' → '+(n==null?'—':n)}
+function nm(x){var d=x.new_data||x.old_data||{},w=wid(d.worker_id);return w?w.name:'a removed worker'}
+function desc(x){var o=x.old_data||{},n=x.new_data||{},d=x.new_data||x.old_data||{},a=x.action,k=x.table_name;
+if(k==='workers'){if(a==='INSERT')return 'Added worker '+n.name+' (wage ₹'+n.wage+' per 8h)';if(a==='DELETE')return 'Removed worker '+o.name;return 'Edited worker '+n.name+' – '+['name','site','phone','category','wage'].filter(function(f){return o[f]!==n[f]}).map(function(f){return chg(f,o[f],n[f])}).join(', ')}
+if(k==='attendance'){var s=nm(x)+' on '+d.work_date+': ';return a==='INSERT'?s+n.hours+' h':a==='DELETE'?s+'hours removed (was '+o.hours+' h)':s+'hours '+o.hours+' → '+n.hours}
+if(k==='advances')return a==='INSERT'?'Advance ₹'+n.amount+' given to '+nm(x)+' on '+n.adv_date:a==='DELETE'?'Advance ₹'+o.amount+' removed for '+nm(x):'Advance changed for '+nm(x)+': ₹'+o.amount+' → ₹'+n.amount;
+if(k==='paid_slips')return (a==='DELETE'?'Unmarked paid':'Marked paid')+' for '+nm(x)+', week of '+d.week_start;
+if(k==='members')return a==='INSERT'?'Added member '+n.email:a==='DELETE'?'Removed member '+o.email:'Member '+n.email+' changed';
+return a+' '+k}
+function t(k){var v=T[S.lang][k];return v==null?T.en[k]:v}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function money(n){return '₹'+Math.round(n).toLocaleString('en-IN')}
@@ -96,8 +143,8 @@ if(c.owed)ln('Advance still owed: Rs. '+Math.round(c.owed));
 y+=3;ln(S.paid[pk]?'Paid on: '+S.paid[pk]:'Paid on: ____________');y+=10;ln('Signature: ____________________')});
 try{await dn.save({filename:'Weekly_Slips_'+wk+'.pdf',data:doc.output('arraybuffer')})}catch(e){if(!e||e.code!=='declined')m.textContent=t('xe')}
 }
-function nav(){var h='';[['att','att'],['wk','wk'],['wg','wg'],['sl','sl']].forEach(function(p){h+='<button data-tab="'+p[0]+'" class="'+(tab===p[0]?'on':'')+'">'+t(p[1])+'</button>'});
-document.getElementById('nv').innerHTML=h;document.getElementById('lg').textContent=S.lang==='en'?'हिन्दी':'English';document.documentElement.lang=S.lang}
+function nav(){var h='';[['att','att'],['wk','wk'],['wg','wg'],['sl','sl'],['hs','hs'],['tm','tm']].forEach(function(p){h+='<button data-tab="'+p[0]+'" class="'+(tab===p[0]?'on':'')+'">'+t(p[1])+'</button>'});
+document.getElementById('nv').innerHTML=h;document.getElementById('lg').textContent=S.lang==='en'?'हिन्दी':'English';document.documentElement.lang=S.lang;document.getElementById('who').innerHTML=esc(CO.name)+' · '+esc(SS.email)+' <button class="x" id="rf" style="color:var(--ac)">Refresh</button> <button class="x" id="lo" style="color:var(--ac)">Log out</button>'}
 function vAtt(){var h='<div class="c"><label>'+t('date')+'</label><input type="date" id="dd" value="'+day+'"></div>';
 if(!S.workers.length)return h+'<div class="c sm">'+t('none')+'</div>';
 var rec=S.att[day]||{};
@@ -105,8 +152,10 @@ S.workers.forEach(function(w){var r=rec[w.id]||{};h+='<div class="c"><div class=
 [8,4,0].forEach(function(n){h+='<button data-q="'+n+'" data-w="'+w.id+'">'+n+'h</button>'});
 h+='</div><div class="r sm" style="margin-top:8px"><span>'+t('dw')+'</span><b id="dw'+w.id+'">'+money((r.h||0)*w.wage/8)+'</b></div></div>'});return h}
 function vWk(){var h='<datalist id="roles">'+t('roles').map(function(x){return'<option value="'+x+'">'}).join('')+'</datalist><div class="c"><label>'+t('name')+'</label><input id="wn"><label>'+t('phone')+'</label><input id="wp" type="tel"><label>'+t('rate')+'</label><input id="wr" type="number" min="0"><label>'+t('site')+'</label><input id="ws"><label>'+t('role')+'</label><input id="wt" list="roles"><button class="pb" id="aw">'+t('add')+'</button></div>';
-S.workers.forEach(function(w){h+='<div class="c"><div class="r"><b>'+esc(w.name)+'</b><button class="x" data-del="'+w.id+'">'+t('del')+'</button></div><div class="sm">'+money(w.wage)+' / 8h · '+esc(w.site)+' · '+esc(w.phone)+'</div><label>'+t('role')+'</label><input data-role="'+w.id+'" list="roles" value="'+esc(w.role||'')+'"></div>'});
-if(!S.workers.length)h+='<button class="lg" id="sp">'+t('sample')+'</button>';return h}
+var FL={name:'name',phone:'phone',wage:'rate',site:'site',role:'role'};
+S.workers.forEach(function(w){h+='<div class="c"><div class="r"><b>'+esc(w.name)+'</b><button class="x" data-del="'+w.id+'">'+t('del')+'</button></div>'+['name','phone','wage','site','role'].map(function(f){return'<label>'+t(FL[f])+'</label><input data-f="'+f+'" data-id="'+w.id+'" '+(f==='wage'?'type="number" ':'')+(f==='role'?'list="roles" ':'')+'value="'+esc(w[f]==null?'':w[f])+'">'}).join('')+'</div>'});
+return h}
+
 function calc(w){var d=0,p=mon;Object.keys(S.att).forEach(function(k){if(k.indexOf(p)===0){var r=S.att[k][w.id];if(r)d+=+r.h||0}});
 var a=0;S.adv.forEach(function(x){if(x.wid===w.id&&x.date.indexOf(p)===0)a+=+x.amt});
 var g=d*w.wage/8;return{d:d,g:g,a:a,n:g-a}}
@@ -120,28 +169,55 @@ h+='<div class="c"><div class="r"><span><b>'+esc(w.name)+'</b> <span class="sm">
 h+='<div class="c r"><b>'+t('total')+'</b><span class="big">'+money(tot)+'</span></div>';
 h+='<button class="pb" id="xl" style="width:100%;margin:0 0 6px">'+t('xl')+'</button><div class="sm" id="xm" style="margin-bottom:10px"></div>';
 h+='<div class="c"><b>'+t('addadv')+'</b><label>'+t('worker')+'</label><select id="aw2">'+S.workers.map(function(w){return'<option value="'+w.id+'">'+esc(w.name)+'</option>'}).join('')+'</select><label>'+t('date')+'</label><input type="date" id="ad" value="'+today+'"><label>'+t('amt')+'</label><input type="number" min="0" id="aa"><button class="pb" id="ab">'+t('addadv')+'</button></div>';
+S.adv.filter(function(x){return x.date.indexOf(mon)===0}).forEach(function(x){h+='<div class="c r sm"><span>'+esc((wid(x.wid)||{}).name||'')+' · '+x.date+' · '+money(x.amt)+'</span><button class="x" data-ra="'+x.id+'">'+t('del')+'</button></div>'});
 h+='<p class="sm">'+t('note')+'</p>';return h}
-function draw(){nav();document.getElementById('m').innerHTML=tab==='att'?vAtt():tab==='wk'?vWk():tab==='sl'?vSl():vWg()}
-document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
-if(b.dataset.pk){var pk=b.dataset.pk;if(S.paid[pk])delete S.paid[pk];else S.paid[pk]=today;save();draw();return}
-if(b.id==='pdf'){exportPdf();return}
-if(b.id==='xl'){exportXl();return}
-if(b.id==='lg'){S.lang=S.lang==='en'?'hi':'en';save();draw();return}
-if(b.dataset.tab){tab=b.dataset.tab;draw();return}
-if(b.dataset.q){var r=(S.att[day]=S.att[day]||{});var x=(r[b.dataset.w]=r[b.dataset.w]||{});x.h=+b.dataset.q;save();draw();return}
-if(b.dataset.del){S.workers=S.workers.filter(function(w){return w.id!==b.dataset.del});save();draw();return}
-if(b.id==='aw'){var n=document.getElementById('wn').value.trim(),r2=+document.getElementById('wr').value;if(!n||!r2)return;
-S.workers.push({id:id(),name:n,phone:document.getElementById('wp').value,wage:r2,site:document.getElementById('ws').value,role:document.getElementById('wt').value.trim()});save();draw();return}
-if(b.id==='sp'){[['Ramesh',700,'Site A','Painter'],['Suresh',650,'Site A','Labour (Helper)'],['Imran',800,'Site B','Mason']].forEach(function(p){S.workers.push({id:id(),name:p[0],phone:'',wage:p[1],site:p[2],role:p[3]})});save();draw();return}
-if(b.id==='ab'){var a=+document.getElementById('aa').value;if(!a)return;S.adv.push({id:id(),wid:document.getElementById('aw2').value,date:document.getElementById('ad').value,amt:a});save();draw()}});
-document.addEventListener('change',function(e){var i=e.target;
+function vHs(){var h='<div class="c sm">'+t('hnote')+'</div>';if(!HS.length)return h+'<div class="c sm">'+t('hnone')+'</div>';
+HS.forEach(function(x){h+='<div class="c"><div class="r sm"><span>'+esc(x.user_email||'')+'</span><span>'+new Date(x.at).toLocaleString()+'</span></div><div>'+esc(desc(x))+'</div></div>'});return h}
+function vTm(){var h='<div class="c"><b>'+esc(CO.name)+'</b><div class="sm">'+t('tmnote')+'</div></div>';
+MB.forEach(function(m){h+='<div class="c"><div class="r"><span>'+esc(m.email)+'</span>'+(CO.role==='owner'&&m.user_id!==SS.uid?'<button class="x" data-rm="'+m.id+'">'+t('del')+'</button>':'')+'</div><div class="sm">'+m.role+' · '+(m.user_id?'joined':'invited, has not signed up yet')+'</div></div>'});
+if(CO.role==='owner')h+='<div class="c"><label>Add a team member (their email)</label><input id="ne" type="email"><button class="pb" id="am">Add member</button></div>';
+h+='<div class="c"><label>Change my password</label><input id="np" type="password" placeholder="New password, at least 6 characters"><button class="pb" id="cp">Change password</button></div>';return h}
+function drawGate(){document.getElementById('nv').innerHTML='';document.getElementById('who').innerHTML='';var h='';
+if(view==='boot')h='<div class="c sm">Loading…</div>';
+else if(view==='auth')h='<div class="c"><b>Log in or create an account</b><label>Email</label><input id="em" type="email" autocomplete="username"><label>Password</label><input id="pw" type="password" autocomplete="current-password"><button class="pb" id="lin">Log in</button> <button class="lg" id="sup" style="margin-left:6px">Sign up</button><div style="margin-top:10px"><button class="x" id="fp" style="color:var(--ac)">Forgot password?</button></div>'+(gmsg?'<p class="sm">'+esc(gmsg)+'</p>':'')+'</div>';
+else h='<div class="c"><b>Create your company</b><div class="sm">If your manager already added your email, ask them to check it in the Team tab, then log out and log in again.</div><label>Company name</label><input id="cn"><button class="pb" id="mk">Create company</button> <button class="x" id="lo" style="color:var(--ac)">Log out</button></div>';
+document.getElementById('m').innerHTML=h}
+function draw(){if(view!=='app')return drawGate();nav();document.getElementById('m').innerHTML=tab==='att'?vAtt():tab==='wk'?vWk():tab==='sl'?vSl():tab==='hs'?vHs():tab==='tm'?vTm():vWg()}
+document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;run(async function(){
+var d=b.dataset,em=function(){return g('em').trim().toLowerCase()};
+if(b.id==='lg'){S.lang=S.lang==='en'?'hi':'en';save();return draw()}
+if(b.id==='lo')return logout();
+if(b.id==='rf'){await loadAll();return draw()}
+if(b.id==='lin'){var r=await api('/auth/v1/token?grant_type=password',{method:'POST',anon:1,body:{email:em(),password:g('pw')}});setSess(r.j);gmsg='';await openApp();return draw()}
+if(b.id==='sup'){await api('/auth/v1/signup',{method:'POST',anon:1,body:{email:em(),password:g('pw')}});gmsg='Account created. Check your email, click the confirmation link, then log in.';return draw()}
+if(b.id==='fp'){await api('/auth/v1/recover',{method:'POST',anon:1,body:{email:em()}});gmsg='If this email has an account, a reset link was sent. After you click it you will be logged in; then change your password in the Team tab.';return draw()}
+if(b.id==='mk'){var n0=g('cn').trim();if(!n0)return;await api('/rest/v1/rpc/create_company',{method:'POST',body:{cname:n0}});await openApp();return draw()}
+if(d.tab){tab=d.tab;draw();if(tab==='hs'){await loadHist();draw()}return}
+if(d.pk){var p=d.pk.split('|');if(S.paid[d.pk]){await api('/rest/v1/paid_slips?worker_id=eq.'+p[1]+'&week_start=eq.'+p[0],{method:'DELETE'});delete S.paid[d.pk]}else{await api('/rest/v1/paid_slips?on_conflict=worker_id,week_start',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:{company_id:C(),worker_id:p[1],week_start:p[0],paid_on:today}});S.paid[d.pk]=today}return draw()}
+if(b.id==='pdf')return exportPdf();
+if(b.id==='xl')return exportXl();
+if(d.q){await setHours(d.w,day,+d.q);return draw()}
+if(d.del){if(!confirm(t('sure')))return;await api('/rest/v1/workers?id=eq.'+d.del,{method:'DELETE'});S.workers=S.workers.filter(function(w){return w.id!==d.del});S.adv=S.adv.filter(function(a){return a.wid!==d.del});Object.keys(S.att).forEach(function(k){delete S.att[k][d.del]});return draw()}
+if(d.ra){await api('/rest/v1/advances?id=eq.'+d.ra,{method:'DELETE'});S.adv=S.adv.filter(function(a){return a.id!==d.ra});return draw()}
+if(d.rm){await api('/rest/v1/members?id=eq.'+d.rm,{method:'DELETE'});MB=MB.filter(function(m){return m.id!==d.rm});return draw()}
+if(b.id==='aw'){var n=g('wn').trim(),r2=+g('wr');if(!n||!(r2>0))return msg('Name and wage are required');
+var rr=await api('/rest/v1/workers',{method:'POST',headers:{Prefer:'return=representation'},body:{company_id:C(),name:n,phone:g('wp'),wage:r2,site:g('ws'),category:g('wt').trim()}});var w=rr.j[0];
+S.workers.push({id:w.id,name:w.name,phone:w.phone||'',wage:+w.wage,site:w.site||'',role:w.category||''});return draw()}
+if(b.id==='ab'){var a=+g('aa');if(!(a>0))return;var w2=g('aw2'),dt=g('ad');var r3=await api('/rest/v1/advances',{method:'POST',headers:{Prefer:'return=representation'},body:{company_id:C(),worker_id:w2,adv_date:dt,amount:a}});S.adv.push({id:r3.j[0].id,wid:w2,date:dt,amt:a});return draw()}
+if(b.id==='am'){var e2=g('ne').trim().toLowerCase();if(!e2)return;await api('/rest/v1/members',{method:'POST',headers:{Prefer:'return=minimal'},body:{company_id:C(),email:e2,role:'member'}});MB=(await api('/rest/v1/members?company_id=eq.'+C()+'&select=id,user_id,email,role&order=created_at,id')).j;return draw()}
+if(b.id==='cp'){var pw=g('np');if(pw.length<6)return msg('Password must be at least 6 characters');await api('/auth/v1/user',{method:'PUT',body:{password:pw}});document.getElementById('np').value='';return msg('Password changed')}
+})});
+document.addEventListener('change',function(e){var i=e.target;run(async function(){
 if(i.id==='dd'){day=i.value||today;draw()}
 else if(i.id==='wkp'){wk=i.value||wk;draw()}
 else if(i.id==='mm'){mon=i.value||mon;draw()}
-else if(i.dataset.h){setH(i)}
-else if(i.dataset.role){var rw=wid(i.dataset.role);if(rw){rw.role=i.value.trim();save()}}});
-document.addEventListener('input',function(e){if(e.target.dataset.h)setH(e.target)});
-function setH(i){var r=(S.att[day]=S.att[day]||{});var x=(r[i.dataset.h]=r[i.dataset.h]||{});x.h=i.value===''?null:+i.value;save();var w=wid(i.dataset.h),el=document.getElementById('dw'+i.dataset.h);if(w&&el)el.textContent=money((x.h||0)*w.wage/8)}
+else if(i.dataset.h){await setHours(i.dataset.h,day,i.value===''?null:+i.value)}
+else if(i.dataset.f){var w=wid(i.dataset.id),f=i.dataset.f,v=i.value.trim();
+if(f==='wage'){v=+v;if(!(v>0)){i.value=w.wage;return}}if(f==='name'&&!v){i.value=w.name;return}
+var body={};body[f==='role'?'category':f]=v;await api('/rest/v1/workers?id=eq.'+w.id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:body});w[f]=v;msg('Saved')}
+})});
+document.addEventListener('input',function(e){var i=e.target;if(i.dataset.h){var w=wid(i.dataset.h),el=document.getElementById('dw'+i.dataset.h);if(w&&el)el.textContent=money((+i.value||0)*w.wage/8)}});
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&view==='app')run(async function(){await loadAll();draw()})});
 function ser(s){var p=s.split('-');return Date.UTC(+p[0],+p[1]-1,+p[2])/864e5+25569}
 async function exportXl(){
 var msg=document.getElementById('xm');msg.textContent='';
@@ -228,10 +304,11 @@ s5['G'+r]={t:'n',v:q.a,f:'SUMIFS(Advances!$C$2:$C$'+AM+',Advances!$B$2:$B$'+AM+'
 s5['H'+r]={t:'n',v:Math.max(0,q.e-q.a),f:'MAX(0,F'+r+'-G'+r+')',z:MN}});
 s5['!cols']=[{wch:14},{wch:14},{wch:22},{wch:18},{wch:10},{wch:14},{wch:14},{wch:18},{wch:14}];
 X.utils.book_append_sheet(wb,s5,'Weekly Slips');
+try{var hh=(await api('/rest/v1/history?company_id=eq.'+CO.id+'&order=at.desc&limit=1000')).j;var a6=[['Time','Changed by','What changed']].concat(hh.map(function(x){return[new Date(x.at).toLocaleString(),x.user_email||'',desc(x)]}));var s6=X.utils.aoa_to_sheet(a6);s6['!cols']=[{wch:22},{wch:28},{wch:90}];X.utils.book_append_sheet(wb,s6,'History')}catch(e){}
 var out=X.write(wb,{bookType:'xlsx',type:'array'});
 try{await dl.save({filename:'Worker_Wage_Record_'+today+'.xlsx',data:out})}catch(e){if(!e||e.code!=='declined')msg.textContent=t('xe')}
 }
-draw();
+start();
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
 </script>
 </body>
