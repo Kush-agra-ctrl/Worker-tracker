@@ -60,7 +60,7 @@ hi:{att:'हाज़िरी',wk:'मज़दूर',wg:'मज़दूर�
 var S={workers:[],att:{},adv:[],paid:{},lang:'en'},tab='att',today=new Date().toISOString().slice(0,10),day=today,mon=today.slice(0,7);
 try{S.lang=localStorage.getItem('wt_lang')||'en'}catch(e){}
 function save(){try{localStorage.setItem('wt_lang',S.lang)}catch(e){}}
-var KEY='sb_publishable_2HKdQam7zFqVGl7cXPjNYw_I_hnKg_1',URL_='https://roehzxuuxyagxdmpkalb.supabase.co',SS=null,CO=null,MB=[],HS=[],view='boot',gmsg='';
+var KEY='sb_publishable_2HKdQam7zFqVGl7cXPjNYw_I_hnKg_1',URL_='https://roehzxuuxyagxdmpkalb.supabase.co',SS=null,CO=null,MB=[],HS=[],view='boot',gmsg='',gem='';
 try{SS=JSON.parse(localStorage.getItem('wt_sess'))}catch(e){}
 function setSess(j){SS=j?{at:j.access_token,rt:j.refresh_token,exp:Date.now()/1000+(j.expires_in||3600),uid:j.user.id,email:j.user.email}:null;try{if(SS)localStorage.setItem('wt_sess',JSON.stringify(SS));else localStorage.removeItem('wt_sess')}catch(e){}}
 async function api(path,o){o=o||{};var h={apikey:KEY,'Content-Type':'application/json'};
@@ -90,7 +90,13 @@ if(!SS){view='auth';return draw()}
 try{await openApp()}catch(e){gmsg=e.message;setSess(null);view='auth'}draw()}
 async function logout(){try{await api('/auth/v1/logout',{method:'POST'})}catch(e){}setSess(null);CO=null;S.workers=[];S.att={};S.adv=[];S.paid={};MB=[];HS=[];view='auth';gmsg='';draw()}
 function msg(x){var e=document.getElementById('toast');e.textContent=x;e.style.display=x?'block':'none';clearTimeout(msg.t);if(x)msg.t=setTimeout(function(){e.style.display='none'},4500)}
-async function run(f){try{await f()}catch(e){msg(e.message||String(e))}}
+function nice(m){m=String(m||'');
+if(/invalid login credentials/i.test(m))return 'Wrong email or password. Tick Show password to check for typos. If you never confirmed your email, tap Resend confirmation email.';
+if(/not confirmed/i.test(m))return 'Your email is not confirmed yet. Click the link in the confirmation email, or tap Resend confirmation email.';
+if(/rate limit|too many|security purposes/i.test(m))return 'Too many emails were sent. Please wait about an hour and try again, or ask the owner to create your account.';
+if(/already (registered|exists)/i.test(m))return 'This email already has an account. Log in, or use Forgot password.';
+return m}
+async function run(f){try{await f()}catch(e){var m=nice(e.message||String(e));if(view!=='app'){var gm=document.getElementById('gm');if(gm)gm.textContent=m;else msg(m)}else msg(m)}}
 function C(){return CO.id}
 function g(i){return document.getElementById(i).value}
 async function loadHist(){HS=(await api('/rest/v1/history?company_id=eq.'+CO.id+'&order=at.desc&limit=300')).j||[]}
@@ -179,7 +185,7 @@ if(CO.role==='owner')h+='<div class="c"><label>Add a team member (their email)</
 h+='<div class="c"><label>Change my password</label><input id="np" type="password" placeholder="New password, at least 6 characters"><button class="pb" id="cp">Change password</button></div>';return h}
 function drawGate(){document.getElementById('nv').innerHTML='';document.getElementById('who').innerHTML='';var h='';
 if(view==='boot')h='<div class="c sm">Loading…</div>';
-else if(view==='auth')h='<div class="c"><b>Log in or create an account</b><label>Email</label><input id="em" type="email" autocomplete="username"><label>Password</label><input id="pw" type="password" autocomplete="current-password"><button class="pb" id="lin">Log in</button> <button class="lg" id="sup" style="margin-left:6px">Sign up</button><div style="margin-top:10px"><button class="x" id="fp" style="color:var(--ac)">Forgot password?</button></div>'+(gmsg?'<p class="sm">'+esc(gmsg)+'</p>':'')+'</div>';
+else if(view==='auth')h='<div class="c"><b>Log in or create an account</b><label>Email</label><input id="em" type="email" autocomplete="username" value="'+esc(gem)+'"><label>Password</label><input id="pw" type="password" autocomplete="current-password"><label style="display:flex;align-items:center;gap:8px;margin-top:8px"><input type="checkbox" id="sp" style="width:auto"> Show password</label><button class="pb" id="lin">Log in</button> <button class="lg" id="sup" style="margin-left:6px">Sign up</button><div style="margin-top:10px"><button class="x" id="fp" style="color:var(--ac)">Forgot password?</button> &nbsp; <button class="x" id="rs" style="color:var(--ac)">Resend confirmation email</button></div><p class="sm" id="gm">'+esc(gmsg)+'</p></div>';
 else h='<div class="c"><b>Create your company</b><div class="sm">If your manager already added your email, ask them to check it in the Team tab, then log out and log in again.</div><label>Company name</label><input id="cn"><button class="pb" id="mk">Create company</button> <button class="x" id="lo" style="color:var(--ac)">Log out</button></div>';
 document.getElementById('m').innerHTML=h}
 function draw(){if(view!=='app')return drawGate();nav();document.getElementById('m').innerHTML=tab==='att'?vAtt():tab==='wk'?vWk():tab==='sl'?vSl():tab==='hs'?vHs():tab==='tm'?vTm():vWg()}
@@ -188,9 +194,13 @@ var d=b.dataset,em=function(){return g('em').trim().toLowerCase()};
 if(b.id==='lg'){S.lang=S.lang==='en'?'hi':'en';save();return draw()}
 if(b.id==='lo')return logout();
 if(b.id==='rf'){await loadAll();return draw()}
-if(b.id==='lin'){var r=await api('/auth/v1/token?grant_type=password',{method:'POST',anon:1,body:{email:em(),password:g('pw')}});setSess(r.j);gmsg='';await openApp();return draw()}
-if(b.id==='sup'){await api('/auth/v1/signup',{method:'POST',anon:1,body:{email:em(),password:g('pw')}});gmsg='Account created. Check your email, click the confirmation link, then log in.';return draw()}
-if(b.id==='fp'){await api('/auth/v1/recover',{method:'POST',anon:1,body:{email:em()}});gmsg='If this email has an account, a reset link was sent. After you click it you will be logged in; then change your password in the Team tab.';return draw()}
+if(b.id==='lin'){gem=em();var r=await api('/auth/v1/token?grant_type=password',{method:'POST',anon:1,body:{email:em(),password:g('pw')}});setSess(r.j);gmsg='';await openApp();return draw()}
+if(b.id==='sup'){gem=em();if(!gem)return msg('Enter your email');if(g('pw').length<6)return msg('Password must be at least 6 characters');
+var sr=await api('/auth/v1/signup',{method:'POST',anon:1,body:{email:gem,password:g('pw')}});
+if(sr.j&&sr.j.access_token){setSess(sr.j);await openApp();return draw()}
+gmsg='If this email is new, we sent a confirmation link. Check Spam too, click it, then log in. If you already signed up, just log in, or use Forgot password.';return draw()}
+if(b.id==='rs'){gem=em();if(!gem)return msg('Enter your email first');await api('/auth/v1/resend',{method:'POST',anon:1,body:{type:'signup',email:gem}});gmsg='If this email has an unconfirmed account, a new confirmation link was sent. Check Spam too.';return draw()}
+if(b.id==='fp'){gem=em();await api('/auth/v1/recover',{method:'POST',anon:1,body:{email:em()}});gmsg='If this email has an account, a reset link was sent. After you click it you will be logged in; then change your password in the Team tab.';return draw()}
 if(b.id==='mk'){var n0=g('cn').trim();if(!n0)return;await api('/rest/v1/rpc/create_company',{method:'POST',body:{cname:n0}});await openApp();return draw()}
 if(d.tab){tab=d.tab;draw();if(tab==='hs'){await loadHist();draw()}return}
 if(d.pk){var p=d.pk.split('|');if(S.paid[d.pk]){await api('/rest/v1/paid_slips?worker_id=eq.'+p[1]+'&week_start=eq.'+p[0],{method:'DELETE'});delete S.paid[d.pk]}else{await api('/rest/v1/paid_slips?on_conflict=worker_id,week_start',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:{company_id:C(),worker_id:p[1],week_start:p[0],paid_on:today}});S.paid[d.pk]=today}return draw()}
@@ -208,7 +218,8 @@ if(b.id==='am'){var e2=g('ne').trim().toLowerCase();if(!e2)return;await api('/re
 if(b.id==='cp'){var pw=g('np');if(pw.length<6)return msg('Password must be at least 6 characters');await api('/auth/v1/user',{method:'PUT',body:{password:pw}});document.getElementById('np').value='';return msg('Password changed')}
 })});
 document.addEventListener('change',function(e){var i=e.target;run(async function(){
-if(i.id==='dd'){day=i.value||today;draw()}
+if(i.id==='sp'){document.getElementById('pw').type=i.checked?'text':'password'}
+else if(i.id==='dd'){day=i.value||today;draw()}
 else if(i.id==='wkp'){wk=i.value||wk;draw()}
 else if(i.id==='mm'){mon=i.value||mon;draw()}
 else if(i.dataset.h){await setHours(i.dataset.h,day,i.value===''?null:+i.value)}
