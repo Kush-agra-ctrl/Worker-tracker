@@ -17,7 +17,7 @@
 :root[data-theme="dark"]{--bg:#171716;--card:#232321;--tx:#f1f0ea;--mu:#a3a198;--ac:#ef8a45;--ln:#3a3935;--ok:#5fc08a;--hf:#e0b04f;--no:#e57878}
 html{color-scheme:light dark;scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:84px}
 .w{max-width:640px;margin:0 auto;padding:14px}
 header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 h1{font-size:20px;margin:0}
@@ -27,6 +27,7 @@ nav{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
 nav button{flex:1;padding:10px;border:1px solid var(--ln);background:var(--card);border-radius:10px;cursor:pointer;font-weight:600}
 nav button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 .c{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:12px;margin-bottom:10px}
+.c.dirty{border-color:var(--hf);box-shadow:0 0 0 1px var(--hf)}
 label{display:block;font-size:13px;color:var(--mu);margin:8px 0 3px}
 input,select{width:100%;padding:9px;border:1px solid var(--ln);border-radius:8px;background:var(--bg)}
 .pr{display:flex;gap:6px;margin-top:8px}
@@ -34,23 +35,40 @@ input,select{width:100%;padding:9px;border:1px solid var(--ln);border-radius:8px
 .pr .P.on{background:var(--ok);color:#fff;border-color:var(--ok)}
 .pr .H.on{background:var(--hf);color:#fff;border-color:var(--hf)}
 .pr .A.on{background:var(--no);color:#fff;border-color:var(--no)}
-.pb{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:10px 14px;cursor:pointer;font-weight:600;margin-top:10px}
+.pr button.qon{background:var(--ac);color:#fff;border-color:var(--ac)}
+.pb{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:10px 14px;cursor:pointer;font-weight:600;margin-top:10px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.pb:disabled{opacity:.65;cursor:not-allowed}
 .sm{font-size:13px;color:var(--mu)}
 .r{display:flex;justify-content:space-between;gap:8px;padding:3px 0}
 .x{background:none;border:0;color:var(--no);cursor:pointer;font-size:13px}
 .big{font-size:18px;font-weight:700}
 a.wa{display:inline-block;margin-top:8px;color:var(--ok);font-weight:600;text-decoration:none}
-#toast{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));background:var(--tx);color:var(--bg);padding:10px 12px;border-radius:10px;display:none;z-index:9}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));background:var(--tx);color:var(--bg);padding:10px 14px;border-radius:10px;display:none;z-index:12;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 4px 16px rgba(0,0,0,.22)}
+#toast button{background:var(--ac);color:#fff;border:0;border-radius:6px;padding:5px 10px;font-weight:600;cursor:pointer}
+.offbar{background:var(--hf);color:#fff;padding:8px 12px;border-radius:10px;margin-bottom:10px;font-size:13px;font-weight:600;text-align:center}
+.sumgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px;text-align:center}
+.sumbox{background:var(--bg);border:1px solid var(--ln);border-radius:8px;padding:6px 4px}
+.sumbox b{display:block;font-size:15px}
+.sumbox span{font-size:11px;color:var(--mu)}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.pill{flex:1;min-width:64px;padding:6px 8px;border:1px solid var(--ln);background:var(--bg);border-radius:999px;font-size:13px;cursor:pointer;text-align:center;font-weight:600}
+.pill.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.savebar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--ln);padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));z-index:10;box-shadow:0 -4px 14px rgba(0,0,0,.1)}
+.savebar-in{max-width:640px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.spin{width:14px;height:14px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;display:inline-block;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
 <div class="w">
 <header><h1 id="ti">Worker Tracker</h1><button class="lg" id="lg"></button></header>
+<div id="offbanner"></div>
 <div class="sm" id="who" style="margin:-4px 0 8px"></div>
 <nav id="nv"></nav>
 <main id="m"></main>
 </div>
-<div id="toast"></div>
+<div id="savebar"></div>
+<div id="toast"><span id="tmsg"></span><button id="tundo" style="display:none"></button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
@@ -61,6 +79,7 @@ var S={workers:[],att:{},adv:[],paid:{},lang:'en'},tab='att',today=new Date().to
 try{S.lang=localStorage.getItem('wt_lang')||'en'}catch(e){}
 function save(){try{localStorage.setItem('wt_lang',S.lang)}catch(e){}}
 var KEY='sb_publishable_2HKdQam7zFqVGl7cXPjNYw_I_hnKg_1',URL_='https://roehzxuuxyagxdmpkalb.supabase.co',SS=null,CO=null,MB=[],HS=[],view='boot',gmsg='',gem='';
+var pendingAtt={},attSaving=false,AF='',AFL='all',lastUndo=null;
 try{SS=JSON.parse(localStorage.getItem('wt_sess'))}catch(e){}
 function setSess(j){SS=j?{at:j.access_token,rt:j.refresh_token,exp:Date.now()/1000+(j.expires_in||3600),uid:j.user.id,email:j.user.email}:null;try{if(SS)localStorage.setItem('wt_sess',JSON.stringify(SS));else localStorage.removeItem('wt_sess')}catch(e){}}
 async function api(path,o){o=o||{};var h={apikey:KEY,'Content-Type':'application/json'};
@@ -95,7 +114,9 @@ q=Q();q.shift();setQ(q)}}finally{FLQ=false}}
 async function syncAll(){await flushQ();if(!Q().length)await loadAll()}
 function cacheSave(){if(!SS||!CO)return;try{localStorage.setItem('wt_cache',JSON.stringify({uid:SS.uid,CO:CO,MS:MS,MB:MB,S:{workers:S.workers,att:S.att,adv:S.adv,paid:S.paid}}))}catch(e){}}
 function loadCache(){try{var c=JSON.parse(localStorage.getItem('wt_cache'));if(!c||!SS||c.uid!==SS.uid)return false;CO=c.CO;MS=c.MS;MB=c.MB;S.workers=c.S.workers;S.att=c.S.att;S.adv=c.S.adv;S.paid=c.S.paid;return true}catch(e){return false}}
-function stt(){var q=Q().length,off=OFF||navigator.onLine===false;if(!off&&!q)return '';return '<div style="color:var(--hf);margin-top:4px">'+(off?L('⚠ Offline. Keep entering data; it uploads when internet returns.','⚠ ऑफलाइन। डेटा भरते रहें; इंटरनेट आने पर अपलोड हो जाएगा।'):L('Uploading saved changes…','सेव किए बदलाव अपलोड हो रहे हैं…'))+(q?' ('+q+' '+L('waiting','बाकी')+')':'')+'</div>'}
+function renderOffBanner(){var el=document.getElementById('offbanner');if(!el)return;var q=Q().length,off=OFF||navigator.onLine===false;
+if(!off&&!q){el.innerHTML='';return}
+el.innerHTML='<div class="offbar">'+(off?L('⚠ Offline — changes queue locally until internet returns','⚠ ऑफलाइन — इंटरनेट आने तक बदलाव फ़ोन में सुरक्षित रहेंगे'):L('Syncing saved changes…','सेव किए बदलाव अपलोड हो रहे हैं…'))+(q?' ('+q+' '+L('waiting','बाकी')+')':'')+'</div>'}
 
 async function openApp(){await api('/rest/v1/rpc/claim_invites',{method:'POST',body:{}});
 var r=await api('/rest/v1/members?select=company_id,role,companies(name)&user_id=eq.'+SS.uid+'&order=created_at');
@@ -109,8 +130,11 @@ try{var u=await fetch(URL_+'/auth/v1/user',{headers:{apikey:KEY,Authorization:'B
 setSess({access_token:q.get('access_token'),refresh_token:q.get('refresh_token'),expires_in:+q.get('expires_in'),user:u});gmsg=L('Email confirmed.','ईमेल की पुष्टि हो गई।')}catch(e){}}
 if(!SS){view='auth';return draw()}
 try{await openApp()}catch(e){if(e.net&&loadCache()){view='app'}else if(e.net){gmsg=L('No internet. Connect once to load your data.','इंटरनेट नहीं है। डेटा लोड करने के लिए एक बार इंटरनेट से जुड़ें।');view='auth'}else{gmsg=nice(e.message);setSess(null);view='auth'}}draw()}
-async function logout(){try{await pushOff()}catch(e){}try{await api('/auth/v1/logout',{method:'POST'})}catch(e){}setSess(null);setQ([]);try{localStorage.removeItem('wt_cache')}catch(e){}CO=null;MS=[];S.workers=[];S.att={};S.adv=[];S.paid={};MB=[];HS=[];view='auth';gmsg='';draw()}
-function msg(x){var e=document.getElementById('toast');e.textContent=x;e.style.display=x?'block':'none';clearTimeout(msg.t);if(x)msg.t=setTimeout(function(){e.style.display='none'},4500)}
+async function logout(){try{await pushOff()}catch(e){}try{await api('/auth/v1/logout',{method:'POST'})}catch(e){}setSess(null);setQ([]);pendingAtt={};try{localStorage.removeItem('wt_cache')}catch(e){}CO=null;MS=[];S.workers=[];S.att={};S.adv=[];S.paid={};MB=[];HS=[];view='auth';gmsg='';draw()}
+function msg(x,undoLabel,undoFn){var e=document.getElementById('toast'),m=document.getElementById('tmsg'),u=document.getElementById('tundo');
+m.textContent=x;
+if(undoFn){lastUndo=undoFn;u.textContent=undoLabel||L('Undo','वापस लें');u.style.display='inline-block'}else{lastUndo=null;u.style.display='none'}
+e.style.display=x?'flex':'none';clearTimeout(msg.t);if(x)msg.t=setTimeout(function(){e.style.display='none';lastUndo=null},undoFn?6000:4500)}
 function nice(m){m=String(m||'');
 if(/offline|failed to fetch|networkerror|load failed/i.test(m))return L('No internet. This needs internet; attendance, advances and worker changes can be entered offline.','इंटरनेट नहीं है। यह काम इंटरनेट पर होता है; हाज़िरी, एडवांस और मज़दूर की जानकारी ऑफलाइन भरी जा सकती है।');
 if(/invalid login credentials/i.test(m))return L('Wrong email or password. Tick Show password to check for typos. If you never confirmed your email, tap Resend confirmation email.','ईमेल या पासवर्ड गलत है। गलती जाँचने के लिए पासवर्ड दिखाएँ चुनें। अगर ईमेल की पुष्टि नहीं की है तो पुष्टि ईमेल फिर भेजें दबाएँ।');
@@ -125,6 +149,25 @@ async function loadHist(){HS=(await api('/rest/v1/history?company_id=eq.'+CO.id+
 async function setHours(w,d,h){var r=(S.att[d]=S.att[d]||{});
 if(h==null||isNaN(h)){await W('DELETE','/rest/v1/attendance?worker_id=eq.'+w+'&work_date=eq.'+d);delete r[w]}
 else{await W('POST','/rest/v1/attendance?on_conflict=worker_id,work_date',{company_id:C(),worker_id:w,work_date:d,hours:h},{Prefer:'resolution=merge-duplicates,return=minimal'});r[w]={h:h}}}
+function getSavedH(w,d){var r=(S.att[d]||{})[w];return(r&&r.h!=null)?+r.h:null}
+function getEffH(w,d){return Object.prototype.hasOwnProperty.call(pendingAtt,w)?pendingAtt[w]:getSavedH(w,d)}
+function setDraftH(w,val){var saved=getSavedH(w,day);if(val===saved){delete pendingAtt[w]}else{pendingAtt[w]=val}}
+function dirtyCount(){return Object.keys(pendingAtt).length}
+function renderSaveBar(){var sb=document.getElementById('savebar');if(!sb)return;
+var n=dirtyCount();
+if(view!=='app'||tab!=='att'||(!n&&!attSaving)){sb.innerHTML='';return}
+sb.innerHTML='<div class="savebar"><div class="savebar-in"><span class="sm"><b>'+n+'</b> '+L(n===1?'unsaved change':'unsaved changes','बिना सेव बदलाव')+'</span><div style="display:flex;gap:6px"><button class="lg" id="attdisc"'+(attSaving?' disabled':'')+'>'+L('Discard','रद्द करें')+'</button><button class="pb" id="attsave" style="margin:0"'+(attSaving?' disabled':'')+'>'+(attSaving?'<span class="spin"></span> '+L('Saving…','सेव हो रहा है…'):L('Save attendance','हाज़िरी सेव करें'))+'</button></div></div></div>'}
+async function savePendingAtt(){if(attSaving)return;var keys=Object.keys(pendingAtt);if(!keys.length)return;
+attSaving=true;renderSaveBar();
+var prev={},savedDay=day,changes={};
+keys.forEach(function(w){prev[w]=getSavedH(w,savedDay);changes[w]=pendingAtt[w]});
+try{for(var i=0;i<keys.length;i++){var w=keys[i];await setHours(w,savedDay,changes[w])}
+pendingAtt={};
+msg(L('Attendance saved ('+keys.length+')','हाज़िरी सेव हो गई ('+keys.length+')'),L('Undo','वापस लें'),async function(){
+for(var j=0;j<keys.length;j++){var wkId=keys[j];await setHours(wkId,savedDay,prev[wkId])}
+draw();msg(L('Undo complete','बदलाव वापस ले लिए गए'))});
+}catch(e){msg(nice(e.message||String(e)))}finally{attSaving=false;draw()}}
+function confirmLeaveAtt(){if(!dirtyCount())return true;return confirm(L('You have '+dirtyCount()+' unsaved attendance change(s). Leave without saving?','आपके '+dirtyCount()+' बिना सेव किए हाज़िरी बदलाव हैं। बिना सेव किए आगे बढ़ें?'))}
 function chg(f,o,n){return f+': '+(o==null?'—':o)+' → '+(n==null?'—':n)}
 function nm(x){var d=x.new_data||x.old_data||{},w=wid(d.worker_id);return w?w.name:L('a removed worker','हटाया गया मज़दूर')}
 function desc(x){var o=x.old_data||{},n=x.new_data||{},d=x.new_data||x.old_data||{},a=x.action,k=x.table_name;
@@ -137,7 +180,6 @@ return a+' '+k}
 
 function t(k){var v=T[S.lang][k];return v==null?T.en[k]:v}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function money(n){return '₹'+Math.round(n).toLocaleString('en-IN')}
 function wid(i){return S.workers.filter(function(w){return w.id===i})[0]}
 var DN={en:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],hi:['रवि','सोम','मंगल','बुध','गुरु','शुक्र','शनि']};
@@ -173,13 +215,33 @@ y+=3;ln(S.paid[pk]?'Paid on: '+S.paid[pk]:'Paid on: ____________');y+=10;ln('Sig
 try{await dn.save({filename:'Weekly_Slips_'+wk+'.pdf',data:doc.output('arraybuffer')})}catch(e){if(!e||e.code!=='declined')m.textContent=t('xe')}
 }
 function nav(){var h='';[['att','att'],['wk','wk'],['wg','wg'],['sl','sl'],['hs','hs'],['tm','tm']].forEach(function(p){h+='<button data-tab="'+p[0]+'" class="'+(tab===p[0]?'on':'')+'">'+t(p[1])+'</button>'});
-document.getElementById('nv').innerHTML=h;document.getElementById('lg').textContent=S.lang==='en'?'हिन्दी':'English';document.documentElement.lang=S.lang;document.getElementById('who').innerHTML=(MS.length>1?'<select id="cosw" style="width:auto;max-width:60%;padding:4px">'+MS.map(function(m){return'<option value="'+m.id+'"'+(m.id===CO.id?' selected':'')+'>'+esc(m.name)+' ('+m.role+')</option>'}).join('')+'</select>':esc(CO.name)+' ('+CO.role+')')+' · '+esc(SS.email)+' <button class="x" id="rf" style="color:var(--ac)">'+L('Refresh','रिफ्रेश')+'</button> <button class="x" id="lo" style="color:var(--ac)">'+L('Log out','लॉग आउट')+'</button>'+stt()}
-function vAtt(){var h='<div class="c"><label>'+t('date')+'</label><input type="date" id="dd" value="'+day+'"></div>';
+document.getElementById('nv').innerHTML=h;document.getElementById('lg').textContent=S.lang==='en'?'हिन्दी':'English';document.documentElement.lang=S.lang;document.getElementById('who').innerHTML=(MS.length>1?'<select id="cosw" style="width:auto;max-width:60%;padding:4px">'+MS.map(function(m){return'<option value="'+m.id+'"'+(m.id===CO.id?' selected':'')+'>'+esc(m.name)+' ('+m.role+')</option>'}).join('')+'</select>':esc(CO.name)+' ('+CO.role+')')+' · '+esc(SS.email)+' <button class="x" id="rf" style="color:var(--ac)">'+L('Refresh','रिफ्रेश')+'</button> <button class="x" id="lo" style="color:var(--ac)">'+L('Log out','लॉग आउट')+'</button>'}
+function attSummary(){var pr=0,ab=0,un=0,th=0,tw=0;
+S.workers.forEach(function(w){var h=getEffH(w.id,day);if(h==null){un++}else if(h===0){ab++}else{pr++;th+=h;tw+=h*w.wage/8}});
+return '<div class="sumgrid">'+
+'<div class="sumbox"><b style="color:var(--ok)">'+pr+'</b><span>'+L('Present','हाज़िर')+'</span></div>'+
+'<div class="sumbox"><b style="color:var(--no)">'+ab+'</b><span>'+L('Absent','गैरहाज़िर')+'</span></div>'+
+'<div class="sumbox"><b style="color:var(--hf)">'+un+'</b><span>'+L('Unmarked','बाकी')+'</span></div>'+
+'<div class="sumbox"><b>'+th+'</b><span>'+L('Hours','घंटे')+'</span></div>'+
+'<div class="sumbox"><b>'+money(tw)+'</b><span>'+L('Wages','मज़दूरी')+'</span></div>'+
+'</div>'}
+function attList(){var q=AF.trim().toLowerCase(),out='',shown=0;
+S.workers.forEach(function(w){var h=getEffH(w.id,day),dirty=Object.prototype.hasOwnProperty.call(pendingAtt,w.id);
+if(q&&((w.name+' '+(w.site||'')+' '+(w.role||'')).toLowerCase().indexOf(q)<0))return;
+if(AFL==='present'&&!(h>0))return;
+if(AFL==='absent'&&h!==0)return;
+if(AFL==='unmarked'&&h!=null)return;
+shown++;
+out+='<div class="c'+(dirty?' dirty':'')+'" id="wc'+w.id+'"><div class="r"><b>'+esc(w.name)+(dirty?' <span style="color:var(--hf);font-size:12px">• '+L('unsaved','बिना सेव')+'</span>':'')+'</b><span class="sm">'+(w.role?esc(w.role)+' · ':'')+esc(w.site)+' · '+money(w.wage)+' / 8h</span></div><label>'+t('ot')+'</label><input type="number" min="0" max="24" step="0.5" data-h="'+w.id+'" value="'+(h==null?'':h)+'"><div class="pr">';
+[8,4,0].forEach(function(n){out+='<button data-q="'+n+'" data-w="'+w.id+'" class="'+(h===n?'qon':'')+'">'+n+'h</button>'});
+out+='</div><div class="r sm" style="margin-top:8px"><span>'+t('dw')+'</span><b id="dw'+w.id+'">'+money((h||0)*w.wage/8)+'</b></div></div>'});
+if(!shown)return '<div class="c sm">'+L('No workers match this search or filter.','इस खोज या फ़िल्टर से कोई मज़दूर नहीं मिला।')+'</div>';
+return out}
+function vAtt(){var h='<div class="c"><div class="r" style="align-items:end"><div><label style="margin-top:0">'+t('date')+'</label><input type="date" id="dd" value="'+day+'"></div><button class="lg" id="cpy" style="white-space:nowrap">'+L('Copy yesterday','कल की कॉपी करें')+'</button></div><div id="asum">'+attSummary()+'</div></div>';
 if(!S.workers.length)return h+'<div class="c sm">'+t('none')+'</div>';
-var rec=S.att[day]||{};
-S.workers.forEach(function(w){var r=rec[w.id]||{};h+='<div class="c"><div class="r"><b>'+esc(w.name)+'</b><span class="sm">'+(w.role?esc(w.role)+' · ':'')+esc(w.site)+' · '+money(w.wage)+' / 8h</span></div><label>'+t('ot')+'</label><input type="number" min="0" max="24" step="0.5" data-h="'+w.id+'" value="'+(r.h==null?'':r.h)+'"><div class="pr">';
-[8,4,0].forEach(function(n){h+='<button data-q="'+n+'" data-w="'+w.id+'">'+n+'h</button>'});
-h+='</div><div class="r sm" style="margin-top:8px"><span>'+t('dw')+'</span><b id="dw'+w.id+'">'+money((r.h||0)*w.wage/8)+'</b></div></div>'});return h}
+h+='<div class="c"><input id="af" placeholder="'+L('Search worker, site or category…','मज़दूर, साइट या काम खोजें…')+'" value="'+esc(AF)+'"><div class="pills">'+
+[['all',L('All','सभी')],['present',L('Present','हाज़िर')],['absent',L('Absent','गैरहाज़िर')],['unmarked',L('Unmarked','बाकी')]].map(function(p){return '<button class="pill'+(AFL===p[0]?' on':'')+'" data-afl="'+p[0]+'">'+p[1]+'</button>'}).join('')+
+'</div></div><div id="alist">'+attList()+'</div>';return h}
 function vWk(){var h='<datalist id="roles">'+t('roles').map(function(x){return'<option value="'+x+'">'}).join('')+'</datalist><div class="c"><label>'+t('name')+'</label><input id="wn"><label>'+t('phone')+'</label><input id="wp" type="tel"><label>'+t('rate')+'</label><input id="wr" type="number" min="0"><label>'+t('site')+'</label><input id="ws"><label>'+t('role')+'</label><input id="wt" list="roles"><button class="pb" id="aw">'+t('add')+'</button></div>';
 var FL={name:'name',phone:'phone',wage:'rate',site:'site',role:'role'};
 S.workers.forEach(function(w){h+='<div class="c"><div class="r"><b>'+esc(w.name)+'</b><button class="x" data-del="'+w.id+'">'+t('del')+'</button></div>'+['name','phone','wage','site','role'].map(function(f){return'<label>'+t(FL[f])+'</label><input data-f="'+f+'" data-id="'+w.id+'" '+(f==='wage'?'type="number" ':'')+(f==='role'?'list="roles" ':'')+'value="'+esc(w[f]==null?'':w[f])+'">'}).join('')+'</div>'});
@@ -223,17 +285,18 @@ MB.forEach(function(m){h+='<div class="c"><div class="r"><span>'+esc(m.email)+'<
 if(CO.role==='owner')h+='<div class="c"><label>'+L('Add a team member (their email)','टीम सदस्य जोड़ें (उनका ईमेल)')+'</label><input id="ne" type="email"><button class="pb" id="am">'+L('Add member','सदस्य जोड़ें')+'</button></div>';
 if(CO.role==='owner')h+=pushCard();
 h+='<div class="c"><label>'+L('Change my password','मेरा पासवर्ड बदलें')+'</label><input id="np" type="password" placeholder="'+L('New password, at least 6 characters','नया पासवर्ड, कम से कम 6 अक्षर')+'"><button class="pb" id="cp">'+L('Change password','पासवर्ड बदलें')+'</button></div>';return h}
-function drawGate(){document.getElementById('nv').innerHTML='';document.getElementById('who').innerHTML='';var h='';
+function drawGate(){document.getElementById('nv').innerHTML='';document.getElementById('who').innerHTML='';document.getElementById('savebar').innerHTML='';renderOffBanner();var h='';
 if(view==='boot')h='<div class="c sm">'+L('Loading…','लोड हो रहा है…')+'</div>';
 else if(view==='auth')h='<div class="c"><b>'+L('Log in or create an account','लॉग इन करें या खाता बनाएँ')+'</b><label>'+L('Email','ईमेल')+'</label><input id="em" type="email" autocomplete="username" value="'+esc(gem)+'"><label>'+L('Password','पासवर्ड')+'</label><input id="pw" type="password" autocomplete="current-password"><label style="display:flex;align-items:center;gap:8px;margin-top:8px"><input type="checkbox" id="sp" style="width:auto"> '+L('Show password','पासवर्ड दिखाएँ')+'</label><button class="pb" id="lin">'+L('Log in','लॉग इन')+'</button> <button class="lg" id="sup" style="margin-left:6px">'+L('Sign up','साइन अप')+'</button><div style="margin-top:10px"><button class="x" id="fp" style="color:var(--ac)">'+L('Forgot password?','पासवर्ड भूल गए?')+'</button> &nbsp; <button class="x" id="rs" style="color:var(--ac)">'+L('Resend confirmation email','पुष्टि ईमेल फिर भेजें')+'</button></div><p class="sm" id="gm">'+esc(gmsg)+'</p></div>';
 else h='<div class="c"><b>'+L('You are not in any company yet','आप अभी किसी कंपनी में नहीं हैं')+'</b><div class="sm" style="margin-top:6px">'+L('Logged in as','लॉग इन:')+' <b>'+esc(SS.email)+'</b></div></div><div class="c"><b>'+L('Were you invited by an owner or manager?','क्या मालिक या मैनेजर ने आपको बुलाया है?')+'</b><div class="sm">'+L('Then do not create a company. Ask them to add exactly this email in their Team tab, then tap the button below.','तो कंपनी न बनाएँ। उनसे कहें कि वे यही ईमेल अपने टीम टैब में जोड़ें, फिर नीचे का बटन दबाएँ।')+'</div><button class="pb" id="ck">'+L('Check again','फिर जाँचें')+'</button></div><div class="c"><b>'+L('Starting your own business?','क्या आप अपना खुद का काम शुरू कर रहे हैं?')+'</b><div class="sm">'+L('Create a new company. You become its owner and can invite your own team. Its data is kept separate from every other company.','नई कंपनी बनाएँ। आप उसके मालिक होंगे और अपनी टीम जोड़ सकेंगे। इसका डेटा दूसरी कंपनियों से अलग रहता है।')+'</div><label>'+L('Company name','कंपनी का नाम')+'</label><input id="cn"><button class="pb" id="mk">'+L('Create my own company','मेरी अपनी कंपनी बनाएँ')+'</button></div><div class="c"><button class="x" id="lo" style="color:var(--ac)">'+L('Log out','लॉग आउट')+'</button></div>';
 document.getElementById('m').innerHTML=h}
-function draw(){if(view!=='app')return drawGate();cacheSave();nav();document.getElementById('m').innerHTML=tab==='att'?vAtt():tab==='wk'?vWk():tab==='sl'?vSl():tab==='hs'?vHs():tab==='tm'?vTm():vWg()}
-document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;run(async function(){
+function draw(){if(view!=='app')return drawGate();cacheSave();renderOffBanner();nav();document.getElementById('m').innerHTML=tab==='att'?vAtt():tab==='wk'?vWk():tab==='sl'?vSl():tab==='hs'?vHs():tab==='tm'?vTm():vWg();renderSaveBar()}
+document.addEventListener('click',function(e){if(e.target.id==='tundo'&&lastUndo){var fn=lastUndo;lastUndo=null;document.getElementById('toast').style.display='none';run(fn);return}
+var b=e.target.closest('button');if(!b)return;run(async function(){
 var d=b.dataset,em=function(){return g('em').trim().toLowerCase()};
 if(b.id==='lg'){S.lang=S.lang==='en'?'hi':'en';save();return draw()}
-if(b.id==='lo'){if(Q().length&&!confirm(L('Some changes have not uploaded yet and will be lost. Log out anyway?','कुछ बदलाव अपलोड नहीं हुए हैं और खो जाएँगे। फिर भी लॉग आउट करें?')))return;return logout()}
-if(b.id==='rf'){await syncAll();return draw()}
+if(b.id==='lo'){if((Q().length||dirtyCount())&&!confirm(L('Some changes have not uploaded or saved yet and will be lost. Log out anyway?','कुछ बदलाव सेव या अपलोड नहीं हुए हैं और खो जाएँगे। फिर भी लॉग आउट करें?')))return;return logout()}
+if(b.id==='rf'){if(!confirmLeaveAtt())return;pendingAtt={};await syncAll();return draw()}
 if(b.id==='lin'){gem=em();var r=await api('/auth/v1/token?grant_type=password',{method:'POST',anon:1,body:{email:em(),password:g('pw')}});setSess(r.j);gmsg='';await openApp();return draw()}
 if(b.id==='sup'){gem=em();if(!gem)return msg(L('Enter your email','अपना ईमेल लिखें'));if(g('pw').length<6)return msg(L('Password must be at least 6 characters','पासवर्ड कम से कम 6 अक्षर का हो'));
 var sr=await api('/auth/v1/signup',{method:'POST',anon:1,body:{email:gem,password:g('pw')}});
@@ -243,14 +306,21 @@ if(b.id==='rs'){gem=em();if(!gem)return msg(L('Enter your email first','पह�
 if(b.id==='fp'){gem=em();await api('/auth/v1/recover',{method:'POST',anon:1,body:{email:em()}});gmsg=L('If this email has an account, a reset link was sent. After you click it you will be logged in; then change your password in the Team tab.','अगर इस ईमेल का खाता है तो रीसेट लिंक भेजा गया है। लिंक दबाने पर आप लॉग इन हो जाएँगे; फिर टीम टैब में पासवर्ड बदलें।');return draw()}
 if(b.id==='ck'){await openApp();if(view==='company')msg(L('No invitation found yet for ','अभी कोई निमंत्रण नहीं मिला: ')+SS.email+L('. Ask the owner to add exactly this email in the Team tab, then tap Check again.','। मालिक से कहें कि यही ईमेल टीम टैब में जोड़ें, फिर फिर जाँचें दबाएँ।'));return draw()}
 if(b.id==='mk'){var n0=g('cn').trim();if(!n0)return;if(!confirm(L('Create a NEW company? Only do this if you are starting your own business, not if you were invited.','क्या नई कंपनी बनानी है? यह तभी करें जब आप अपना काम शुरू कर रहे हों, आमंत्रित होने पर नहीं।')))return;await api('/rest/v1/rpc/create_company',{method:'POST',body:{cname:n0}});await openApp();return draw()}
-if(d.tab){tab=d.tab;draw();if(tab==='hs'){await loadHist();draw()}if(tab==='tm'){await pushState();draw()}return}
+if(d.tab){if(d.tab!==tab&&tab==='att'&&!confirmLeaveAtt())return;if(d.tab!==tab&&tab==='att')pendingAtt={};tab=d.tab;draw();if(tab==='hs'){await loadHist();draw()}if(tab==='tm'){await pushState();draw()}return}
 if(b.id==='pon'){await pushOn();await pushState();msg(L('Notifications are on','नोटिफिकेशन चालू हो गए'));return draw()}
 if(b.id==='poff'){await pushOff();await pushState();return draw()}
 if(d.pk){var p=d.pk.split('|');if(S.paid[d.pk]){await W('DELETE','/rest/v1/paid_slips?worker_id=eq.'+p[1]+'&week_start=eq.'+p[0]);delete S.paid[d.pk]}else{await W('POST','/rest/v1/paid_slips?on_conflict=worker_id,week_start',{company_id:C(),worker_id:p[1],week_start:p[0],paid_on:today},{Prefer:'resolution=merge-duplicates,return=minimal'});S.paid[d.pk]=today}return draw()}
 if(b.id==='pdf')return exportPdf();
 if(b.id==='xl')return exportXl();
-if(d.q){await setHours(d.w,day,+d.q);return draw()}
-if(d.del){if(!confirm(t('sure')))return;await W('DELETE','/rest/v1/workers?id=eq.'+d.del);S.workers=S.workers.filter(function(w){return w.id!==d.del});S.adv=S.adv.filter(function(a){return a.wid!==d.del});Object.keys(S.att).forEach(function(k){delete S.att[k][d.del]});return draw()}
+if(d.afl){AFL=d.afl;return draw()}
+if(b.id==='cpy'){var yd=addDays(day,-1),yr=S.att[yd]||{},copied=0;
+S.workers.forEach(function(w){var r=yr[w.id];if(r&&r.h!=null){setDraftH(w.id,+r.h);copied++}});
+if(!copied)return msg(L('No saved attendance found for yesterday ('+yd+').','कल ('+yd+') की कोई सेव हाज़िरी नहीं मिली।'));
+draw();return msg(L('Copied '+copied+' from yesterday. Tap Save attendance to save.','कल की '+copied+' हाज़िरी कॉपी हो गई। सेव करने के लिए हाज़िरी सेव करें दबाएँ।'))}
+if(b.id==='attsave')return savePendingAtt();
+if(b.id==='attdisc'){pendingAtt={};return draw()}
+if(d.q){setDraftH(d.w,+d.q);return draw()}
+if(d.del){if(!confirm(t('sure')))return;await W('DELETE','/rest/v1/workers?id=eq.'+d.del);S.workers=S.workers.filter(function(w){return w.id!==d.del});S.adv=S.adv.filter(function(a){return a.wid!==d.del});Object.keys(S.att).forEach(function(k){delete S.att[k][d.del]});delete pendingAtt[d.del];return draw()}
 if(d.ra){await W('DELETE','/rest/v1/advances?id=eq.'+d.ra);S.adv=S.adv.filter(function(a){return a.id!==d.ra});return draw()}
 if(d.rm){await api('/rest/v1/members?id=eq.'+d.rm,{method:'DELETE'});MB=MB.filter(function(m){return m.id!==d.rm});return draw()}
 if(b.id==='aw'){var n=g('wn').trim(),r2=+g('wr');if(!n||!(r2>0))return msg(L('Name and wage are required','नाम और मज़दूरी ज़रूरी हैं'));
@@ -262,19 +332,27 @@ if(b.id==='cp'){var pw=g('np');if(pw.length<6)return msg(L('Password must be at 
 })});
 document.addEventListener('change',function(e){var i=e.target;run(async function(){
 if(i.id==='sp'){document.getElementById('pw').type=i.checked?'text':'password'}
-else if(i.id==='cosw'){CO=MS.filter(function(m){return m.id===i.value})[0];try{localStorage.setItem('wt_co_'+SS.uid,CO.id)}catch(e){}HS=[];tab='att';await syncAll();draw()}
-else if(i.id==='dd'){day=i.value||today;draw()}
+else if(i.id==='cosw'){if(!confirmLeaveAtt()){i.value=CO.id;return}pendingAtt={};CO=MS.filter(function(m){return m.id===i.value})[0];try{localStorage.setItem('wt_co_'+SS.uid,CO.id)}catch(e){}HS=[];tab='att';await syncAll();draw()}
+else if(i.id==='dd'){if(!confirmLeaveAtt()){i.value=day;return}pendingAtt={};day=i.value||today;draw()}
 else if(i.id==='wkp'){wk=i.value||wk;draw()}
 else if(i.id==='mm'){mon=i.value||mon;draw()}
-else if(i.dataset.h){await setHours(i.dataset.h,day,i.value===''?null:+i.value)}
-else if(i.dataset.f){var w=wid(i.dataset.id),f=i.dataset.f,v=i.value.trim();
-if(f==='wage'){v=+v;if(!(v>0)){i.value=w.wage;return}}if(f==='name'&&!v){i.value=w.name;return}
-var body={};body[f==='role'?'category':f]=v;await W('PATCH','/rest/v1/workers?id=eq.'+w.id,body,{Prefer:'return=minimal'});w[f]=v;msg(L('Saved','सेव हो गया'))}
+else if(i.dataset.h){var v=i.value===''?null:+i.value;if(v!==null&&isNaN(v))v=null;setDraftH(i.dataset.h,v);draw()}
+else if(i.dataset.f){var w=wid(i.dataset.id),f=i.dataset.f,v2=i.value.trim();
+if(f==='wage'){v2=+v2;if(!(v2>0)){i.value=w.wage;return}}if(f==='name'&&!v2){i.value=w.name;return}
+var body={};body[f==='role'?'category':f]=v2;await W('PATCH','/rest/v1/workers?id=eq.'+w.id,body,{Prefer:'return=minimal'});w[f]=v2;msg(L('Saved','सेव हो गया'))}
 })});
-document.addEventListener('input',function(e){var i=e.target;if(i.id==='hf'){HF=i.value;document.getElementById('hl').innerHTML=hList();return}if(i.dataset.h){var w=wid(i.dataset.h),el=document.getElementById('dw'+i.dataset.h);if(w&&el)el.textContent=money((+i.value||0)*w.wage/8)}});
+document.addEventListener('input',function(e){var i=e.target;
+if(i.id==='hf'){HF=i.value;document.getElementById('hl').innerHTML=hList();return}
+if(i.id==='af'){AF=i.value;var al=document.getElementById('alist');if(al)al.innerHTML=attList();return}
+if(i.dataset.h){var v=i.value===''?null:+i.value;if(v!==null&&isNaN(v))v=null;setDraftH(i.dataset.h,v);
+var w=wid(i.dataset.h),el=document.getElementById('dw'+i.dataset.h);if(w&&el)el.textContent=money((v||0)*w.wage/8);
+var sm=document.getElementById('asum');if(sm)sm.innerHTML=attSummary();
+var card=document.getElementById('wc'+i.dataset.h);if(card){if(Object.prototype.hasOwnProperty.call(pendingAtt,i.dataset.h))card.classList.add('dirty');else card.classList.remove('dirty')}
+renderSaveBar()}});
 window.addEventListener('online',function(){if(view==='app')run(async function(){await syncAll();draw()})});
-window.addEventListener('offline',function(){OFF=true;if(view==='app')draw()});
-document.addEventListener('visibilitychange',function(){if(!document.hidden&&view==='app')run(async function(){await syncAll();draw()})});
+window.addEventListener('offline',function(){OFF=true;if(view==='app')renderOffBanner()});
+window.addEventListener('beforeunload',function(e){if(dirtyCount()){e.preventDefault();e.returnValue=''}});
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&view==='app'&&!dirtyCount())run(async function(){await syncAll();draw()})});
 function ser(s){var p=s.split('-');return Date.UTC(+p[0],+p[1]-1,+p[2])/864e5+25569}
 async function exportXl(){
 var msg=document.getElementById('xm');msg.textContent='';
