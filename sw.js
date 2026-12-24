@@ -1,4 +1,4 @@
-var C = 'wt-v2';
+var C = 'wt-v3';
 var LIBS = [
   'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'
@@ -37,4 +37,25 @@ self.addEventListener('fetch', function (e) {
       });
     }));
   }
+});
+
+self.addEventListener('push', function (e) {
+  var d = {};
+  try { d = e.data.json(); } catch (x) {}
+  e.waitUntil(self.registration.getNotifications({ tag: d.tag }).then(function (ns) {
+    var n = 1;
+    ns.forEach(function (x) { n += (x.data && x.data.n) || 1; x.close(); });
+    return self.registration.showNotification(d.title || 'Worker Tracker', {
+      body: n > 1 ? n + ' changes. Latest: ' + (d.body || '') : (d.body || ''),
+      tag: d.tag, renotify: true, icon: 'icon-192.png', badge: 'icon-192.png',
+      data: { n: n, url: d.url || './' }
+    });
+  }));
+});
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  e.waitUntil(clients.matchAll({ type: 'window' }).then(function (cs) {
+    for (var i = 0; i < cs.length; i++) { if ('focus' in cs[i]) return cs[i].focus(); }
+    return clients.openWindow((e.notification.data && e.notification.data.url) || './');
+  }));
 });
