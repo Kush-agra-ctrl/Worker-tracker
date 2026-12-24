@@ -28,6 +28,7 @@ nav button{flex:1;padding:10px;border:1px solid var(--ln);background:var(--card)
 nav button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 .c{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:12px;margin-bottom:10px}
 .c.dirty{border-color:var(--hf);box-shadow:0 0 0 1px var(--hf)}
+.sh{font-size:13px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.04em;margin:12px 2px 6px}
 label{display:block;font-size:13px;color:var(--mu);margin:8px 0 3px}
 input,select{width:100%;padding:9px;border:1px solid var(--ln);border-radius:8px;background:var(--bg)}
 .pr{display:flex;gap:6px;margin-top:8px}
@@ -46,6 +47,9 @@ a.wa{display:inline-block;margin-top:8px;color:var(--ok);font-weight:600;text-de
 #toast{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));background:var(--tx);color:var(--bg);padding:10px 14px;border-radius:10px;display:none;z-index:12;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 4px 16px rgba(0,0,0,.22)}
 #toast button{background:var(--ac);color:#fff;border:0;border-radius:6px;padding:5px 10px;font-weight:600;cursor:pointer}
 .offbar{background:var(--hf);color:#fff;padding:8px 12px;border-radius:10px;margin-bottom:10px;font-size:13px;font-weight:600;text-align:center}
+.updbar{background:var(--ac);color:#fff;padding:9px 12px;border-radius:10px;margin-bottom:10px;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.updbar button{background:#fff;color:var(--ac);border:0;border-radius:7px;padding:5px 10px;font-weight:700;cursor:pointer;white-space:nowrap}
+.bkbar{background:var(--card);border:1px solid var(--ac);border-radius:10px;padding:9px 12px;margin-bottom:10px;font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .sumgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px;text-align:center}
 .sumbox{background:var(--bg);border:1px solid var(--ln);border-radius:8px;padding:6px 4px}
 .sumbox b{display:block;font-size:15px}
@@ -57,12 +61,16 @@ a.wa{display:inline-block;margin-top:8px;color:var(--ok);font-weight:600;text-de
 .savebar-in{max-width:640px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .spin{width:14px;height:14px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;display:inline-block;animation:sp .7s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
+.payrow{display:flex;gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap}
+.payrow input{width:130px;padding:6px 8px;font-size:14px}
 </style>
 </head>
 <body>
 <div class="w">
 <header><h1 id="ti">Worker Tracker</h1><button class="lg" id="lg"></button></header>
+<div id="updbanner"></div>
 <div id="offbanner"></div>
+<div id="bkbanner"></div>
 <div class="sm" id="who" style="margin:-4px 0 8px"></div>
 <nav id="nv"></nav>
 <main id="m"></main>
@@ -79,7 +87,7 @@ var S={workers:[],att:{},adv:[],paid:{},lang:'en'},tab='att',today=new Date().to
 try{S.lang=localStorage.getItem('wt_lang')||'en'}catch(e){}
 function save(){try{localStorage.setItem('wt_lang',S.lang)}catch(e){}}
 var KEY='sb_publishable_2HKdQam7zFqVGl7cXPjNYw_I_hnKg_1',URL_='https://roehzxuuxyagxdmpkalb.supabase.co',SS=null,CO=null,MB=[],HS=[],view='boot',gmsg='',gem='';
-var pendingAtt={},attSaving=false,AF='',AFL='all',lastUndo=null;
+var pendingAtt={},attSaving=false,AF='',AFL='all',ASITE='all',lastUndo=null,waitingSW=null,backupDismissed=false;
 try{SS=JSON.parse(localStorage.getItem('wt_sess'))}catch(e){}
 function setSess(j){SS=j?{at:j.access_token,rt:j.refresh_token,exp:Date.now()/1000+(j.expires_in||3600),uid:j.user.id,email:j.user.email}:null;try{if(SS)localStorage.setItem('wt_sess',JSON.stringify(SS));else localStorage.removeItem('wt_sess')}catch(e){}}
 async function api(path,o){o=o||{};var h={apikey:KEY,'Content-Type':'application/json'};
@@ -117,6 +125,17 @@ function loadCache(){try{var c=JSON.parse(localStorage.getItem('wt_cache'));if(!
 function renderOffBanner(){var el=document.getElementById('offbanner');if(!el)return;var q=Q().length,off=OFF||navigator.onLine===false;
 if(!off&&!q){el.innerHTML='';return}
 el.innerHTML='<div class="offbar">'+(off?L('⚠ Offline — changes queue locally until internet returns','⚠ ऑफलाइन — इंटरनेट आने तक बदलाव फ़ोन में सुरक्षित रहेंगे'):L('Syncing saved changes…','सेव किए बदलाव अपलोड हो रहे हैं…'))+(q?' ('+q+' '+L('waiting','बाकी')+')':'')+'</div>'}
+function renderUpdateBanner(){var el=document.getElementById('updbanner');if(!el)return;
+if(!waitingSW){el.innerHTML='';return}
+el.innerHTML='<div class="updbar"><span>'+L('New app version available.','ऐप का नया वर्ज़न उपलब्ध है।')+'</span><button id="applyupd">'+L('Refresh now','अभी रिफ्रेश करें')+'</button></div>'}
+function needsBackupReminder(){if(backupDismissed||!CO||!S.workers.length)return false;
+var last='';try{last=localStorage.getItem('wt_last_backup_'+CO.id)||''}catch(e){}
+var dayNum=+today.slice(8,10);
+if(last.slice(0,7)===mon)return false;
+return dayNum<=7||!last}
+function renderBackupBanner(){var el=document.getElementById('bkbanner');if(!el)return;
+if(view!=='app'||!needsBackupReminder()){el.innerHTML='';return}
+el.innerHTML='<div class="bkbar"><span>'+L('Monthly backup reminder: save an Excel copy of your records.','मासिक बैकअप याद दिलाना: रिकॉर्ड की Excel कॉपी सेव करें।')+'</span><div style="display:flex;gap:6px"><button class="pb" id="bkdl" style="margin:0;padding:6px 10px">'+L('Export Excel','Excel डाउनलोड')+'</button><button class="lg" id="bkdim" style="padding:6px 10px">'+L('Later','बाद में')+'</button></div></div>'}
 
 async function openApp(){await api('/rest/v1/rpc/claim_invites',{method:'POST',body:{}});
 var r=await api('/rest/v1/members?select=company_id,role,companies(name)&user_id=eq.'+SS.uid+'&order=created_at');
@@ -190,15 +209,27 @@ function mondayOf(s){return addDays(s,-((dow(s)+6)%7))}
 function dlab(s){var p=s.split('-');return +p[2]+' '+MO[+p[1]-1]}
 function phn(w){var p=String(w.phone||'').replace(/\D/g,'');return p.length===10?'91'+p:p}
 var wk=mondayOf(today);
+function paidAmt(pk){var v=S.paid[pk];if(!v)return 0;var n=+v;return isNaN(n)?-1:n}
+function isPaidFull(pk,due){var v=S.paid[pk];if(!v)return false;var n=+v;if(isNaN(n))return true;return n>=Math.max(0,Math.round(due))}
+function advCarry(wid,beforeDate){var tot=0;S.adv.forEach(function(a){if(a.wid===wid&&a.date<beforeDate)tot+=+a.amt});return tot}
 function slip(w){var days=[],H=0,E=0,adv=0;for(var i=0;i<7;i++){var d=addDays(wk,i),r=(S.att[d]||{})[w.id],h=(r&&+r.h)||0;H+=h;E+=h*w.wage/8;days.push({date:d,h:h,e:h*w.wage/8})}
 var en=addDays(wk,6);S.adv.forEach(function(a){if(a.wid===w.id&&a.date>=wk&&a.date<=en)adv+=+a.amt});
-var net=E-adv;return{days:days,H:H,E:E,adv:adv,pay:Math.max(0,net),owed:net<0?-net:0}}
+var carry=advCarry(w.id,wk);
+var net=E-adv;
+var due=Math.max(0,net);
+var pk=wk+'|'+w.id;
+var pa=paidAmt(pk);
+var paidSoFar=pa<0?due:Math.max(0,pa);
+var rem=Math.max(0,due-paidSoFar);
+return{days:days,H:H,E:E,adv:adv,carry:carry,pay:due,paidSoFar:paidSoFar,rem:rem,owed:net<0?-net:0}}
 function vSl(){var h='<div class="c"><label>'+t('wkst')+'</label><input type="date" id="wkp" value="'+wk+'"><div class="sm" style="margin-top:6px">'+dlab(wk)+' – '+dlab(addDays(wk,6))+'</div></div>';
 if(!S.workers.length)return h+'<div class="c sm">'+t('none')+'</div>';
-S.workers.forEach(function(w){var c=slip(w),pk=wk+'|'+w.id,pd=S.paid[pk];
+S.workers.forEach(function(w){var c=slip(w),pk=wk+'|'+w.id,rawPd=S.paid[pk],full=isPaidFull(pk,c.pay);
 var line=c.days.map(function(d){return DN[S.lang][dow(d.date)]+' '+d.h+'h'}).join(' · ');
 var msg=w.name+' – '+dlab(wk)+' to '+dlab(addDays(wk,6))+'\n'+c.days.filter(function(d){return d.h}).map(function(d){return DN.en[dow(d.date)]+' '+d.h+'h '+money(d.e)}).join('\n')+'\n'+t('days')+': '+c.H+'\n'+t('gross')+': '+money(c.E)+'\n'+t('adv')+': '+money(c.adv)+'\n'+t('pay')+': '+money(c.pay);
-h+='<div class="c"><div class="r"><span><b>'+esc(w.name)+'</b> <span class="sm">'+esc(w.role||'')+'</span></span><span class="big">'+money(c.pay)+'</span></div><div class="sm">'+line+'</div><div class="r sm"><span>'+t('days')+': '+c.H+'</span><span>'+t('gross')+' '+money(c.E)+'</span></div><div class="r sm"><span>'+t('adv')+'</span><span>− '+money(c.adv)+'</span></div>'+(c.owed?'<div class="r sm"><span>'+t('owed')+'</span><span>'+money(c.owed)+'</span></div>':'')+(pd?'<div class="sm" style="color:var(--ok)">'+t('paidon')+' '+esc(pd)+'</div>':'')+'<a class="wa" target="_blank" rel="noopener" href="https://wa.me/'+phn(w)+'?text='+encodeURIComponent(msg)+'">'+t('share')+'</a> &nbsp; <button class="x" style="color:var(--ac)" data-pk="'+pk+'">'+(pd?t('undo'):t('paidbtn'))+'</button></div>'});
+h+='<div class="c"><div class="r"><span><b>'+esc(w.name)+'</b> <span class="sm">'+esc(w.role||'')+'</span></span><span class="big">'+money(c.rem)+'</span></div><div class="sm">'+line+'</div><div class="r sm"><span>'+t('days')+': '+c.H+'</span><span>'+t('gross')+' '+money(c.E)+'</span></div><div class="r sm"><span>'+t('adv')+' ('+L('week','सप्ताह')+')</span><span>− '+money(c.adv)+'</span></div><div class="r sm"><span>'+L('Prior advance carry-forward','पिछला एडवांस बकाया')+'</span><span>'+money(c.carry)+'</span></div>'+(c.owed?'<div class="r sm"><span>'+t('owed')+'</span><span>'+money(c.owed)+'</span></div>':'')+(c.paidSoFar>0?'<div class="sm" style="color:var(--ok)">'+L('Paid so far: ','अब तक भुगतान: ')+money(c.paidSoFar)+(rawPd&&isNaN(+rawPd)?' ('+esc(rawPd)+')':'')+'</div>':'')+
+'<div class="payrow"><input type="number" min="0" step="1" id="pp_'+pk.replace(/[^a-zA-Z0-9_-]/g,'_')+'" placeholder="'+L('Partial ₹','आंशिक ₹')+'" value="'+(c.paidSoFar>0?Math.round(c.paidSoFar):'')+'"><button class="lg" data-ppk="'+pk+'">'+L('Save payment','भुगतान सेव करें')+'</button><button class="x" style="color:var(--ac)" data-pk="'+pk+'">'+(full?t('undo'):t('paidbtn'))+'</button></div>'+
+'<a class="wa" target="_blank" rel="noopener" href="https://wa.me/'+phn(w)+'?text='+encodeURIComponent(msg)+'">'+t('share')+'</a></div>'});
 h+='<button class="pb" id="pdf" style="width:100%">'+t('pdf')+'</button><div class="sm" id="xm2" style="margin-top:6px"></div>';return h}
 async function exportPdf(){var m=document.getElementById('xm2');m.textContent='';
 if(!S.workers.length){m.textContent=t('xn');return}
@@ -209,9 +240,9 @@ S.workers.forEach(function(w,i){if(i)doc.addPage();var c=slip(w),y=20,pk=wk+'|'+
 function ln(s,sz,b){sz=sz||11;doc.setFontSize(sz);doc.setFont('helvetica',b?'bold':'normal');doc.text(String(s),15,y);y+=sz*0.6}
 ln('Weekly Payment Slip',16,1);y+=2;ln(w.name+(w.role?' ('+w.role+')':''),13,1);ln('Site: '+(w.site||'-')+'    Week: '+dlab(wk)+' to '+dlab(addDays(wk,6)));ln('Wage for 8 hours: Rs. '+w.wage);y+=3;
 c.days.forEach(function(d){ln(DN.en[dow(d.date)]+' '+dlab(d.date)+'    '+d.h+' hours    Rs. '+Math.round(d.e))});
-y+=3;ln('Total hours: '+c.H);ln('Total earned: Rs. '+Math.round(c.E));ln('Advance this week: Rs. '+Math.round(c.adv));ln('Amount to pay: Rs. '+Math.round(c.pay),13,1);
+y+=3;ln('Total hours: '+c.H);ln('Total earned: Rs. '+Math.round(c.E));ln('Advance this week: Rs. '+Math.round(c.adv));ln('Prior advance carry-forward: Rs. '+Math.round(c.carry));ln('Amount to pay: Rs. '+Math.round(c.pay),13,1);ln('Paid so far: Rs. '+Math.round(c.paidSoFar));ln('Remaining balance: Rs. '+Math.round(c.rem),12,1);
 if(c.owed)ln('Advance still owed: Rs. '+Math.round(c.owed));
-y+=3;ln(S.paid[pk]?'Paid on: '+S.paid[pk]:'Paid on: ____________');y+=10;ln('Signature: ____________________')});
+y+=3;ln(S.paid[pk]?'Paid status: '+S.paid[pk]:'Paid on: ____________');y+=10;ln('Signature: ____________________')});
 try{await dn.save({filename:'Weekly_Slips_'+wk+'.pdf',data:doc.output('arraybuffer')})}catch(e){if(!e||e.code!=='declined')m.textContent=t('xe')}
 }
 function nav(){var h='';[['att','att'],['wk','wk'],['wg','wg'],['sl','sl'],['hs','hs'],['tm','tm']].forEach(function(p){h+='<button data-tab="'+p[0]+'" class="'+(tab===p[0]?'on':'')+'">'+t(p[1])+'</button>'});
@@ -225,21 +256,27 @@ return '<div class="sumgrid">'+
 '<div class="sumbox"><b>'+th+'</b><span>'+L('Hours','घंटे')+'</span></div>'+
 '<div class="sumbox"><b>'+money(tw)+'</b><span>'+L('Wages','मज़दूरी')+'</span></div>'+
 '</div>'}
-function attList(){var q=AF.trim().toLowerCase(),out='',shown=0;
-S.workers.forEach(function(w){var h=getEffH(w.id,day),dirty=Object.prototype.hasOwnProperty.call(pendingAtt,w.id);
+function sitesList(){var seen={},out=[];
+S.workers.forEach(function(w){var s=(w.site||'').trim()||L('No site','बिना साइट');if(!seen[s]){seen[s]=1;out.push(s)}});
+return out}
+function attList(){var q=AF.trim().toLowerCase(),groups={},order=[];
+S.workers.forEach(function(w){var site=(w.site||'').trim()||L('No site','बिना साइट');
+if(ASITE!=='all'&&site!==ASITE)return;
+var h=getEffH(w.id,day),dirty=Object.prototype.hasOwnProperty.call(pendingAtt,w.id);
 if(q&&((w.name+' '+(w.site||'')+' '+(w.role||'')).toLowerCase().indexOf(q)<0))return;
 if(AFL==='present'&&!(h>0))return;
 if(AFL==='absent'&&h!==0)return;
 if(AFL==='unmarked'&&h!=null)return;
-shown++;
-out+='<div class="c'+(dirty?' dirty':'')+'" id="wc'+w.id+'"><div class="r"><b>'+esc(w.name)+(dirty?' <span style="color:var(--hf);font-size:12px">• '+L('unsaved','बिना सेव')+'</span>':'')+'</b><span class="sm">'+(w.role?esc(w.role)+' · ':'')+esc(w.site)+' · '+money(w.wage)+' / 8h</span></div><label>'+t('ot')+'</label><input type="number" min="0" max="24" step="0.5" data-h="'+w.id+'" value="'+(h==null?'':h)+'"><div class="pr">';
-[8,4,0].forEach(function(n){out+='<button data-q="'+n+'" data-w="'+w.id+'" class="'+(h===n?'qon':'')+'">'+n+'h</button>'});
-out+='</div><div class="r sm" style="margin-top:8px"><span>'+t('dw')+'</span><b id="dw'+w.id+'">'+money((h||0)*w.wage/8)+'</b></div></div>'});
-if(!shown)return '<div class="c sm">'+L('No workers match this search or filter.','इस खोज या फ़िल्टर से कोई मज़दूर नहीं मिला।')+'</div>';
-return out}
-function vAtt(){var h='<div class="c"><div class="r" style="align-items:end"><div><label style="margin-top:0">'+t('date')+'</label><input type="date" id="dd" value="'+day+'"></div><button class="lg" id="cpy" style="white-space:nowrap">'+L('Copy yesterday','कल की कॉपी करें')+'</button></div><div id="asum">'+attSummary()+'</div></div>';
+if(!groups[site]){groups[site]=[];order.push(site)}
+groups[site].push('<div class="c'+(dirty?' dirty':'')+'" id="wc'+w.id+'"><div class="r"><b>'+esc(w.name)+(dirty?' <span style="color:var(--hf);font-size:12px">• '+L('unsaved','बिना सेव')+'</span>':'')+'</b><span class="sm">'+(w.role?esc(w.role)+' · ':'')+esc(w.site)+' · '+money(w.wage)+' / 8h</span></div><label>'+t('ot')+'</label><input type="number" min="0" max="24" step="0.5" data-h="'+w.id+'" value="'+(h==null?'':h)+'"><div class="pr">'+
+[8,4,0].map(function(n){return '<button data-q="'+n+'" data-w="'+w.id+'" class="'+(h===n?'qon':'')+'">'+n+'h</button>'}).join('')+
+'</div><div class="r sm" style="margin-top:8px"><span>'+t('dw')+'</span><b id="dw'+w.id+'">'+money((h||0)*w.wage/8)+'</b></div></div>')});
+if(!order.length)return '<div class="c sm">'+L('No workers match this search or filter.','इस खोज या फ़िल्टर से कोई मज़दूर नहीं मिला।')+'</div>';
+return order.map(function(s){return (order.length>1||ASITE==='all'?'<div class="sh">'+esc(s)+' ('+groups[s].length+')</div>':'')+groups[s].join('')}).join('')}
+function vAtt(){var sites=sitesList();
+var h='<div class="c"><div class="r" style="align-items:end"><div><label style="margin-top:0">'+t('date')+'</label><input type="date" id="dd" value="'+day+'"></div><button class="lg" id="cpy" style="white-space:nowrap">'+L('Copy yesterday','कल की कॉपी करें')+'</button></div><div id="asum">'+attSummary()+'</div></div>';
 if(!S.workers.length)return h+'<div class="c sm">'+t('none')+'</div>';
-h+='<div class="c"><input id="af" placeholder="'+L('Search worker, site or category…','मज़दूर, साइट या काम खोजें…')+'" value="'+esc(AF)+'"><div class="pills">'+
+h+='<div class="c"><input id="af" placeholder="'+L('Search worker, site or category…','मज़दूर, साइट या काम खोजें…')+'" value="'+esc(AF)+'"><label>'+t('site')+'</label><select id="asite"><option value="all">'+L('All sites (grouped)','सभी साइटें (समूह में)')+'</option>'+sites.map(function(s){return '<option value="'+esc(s)+'"'+(ASITE===s?' selected':'')+'>'+esc(s)+'</option>'}).join('')+'</select><div class="pills">'+
 [['all',L('All','सभी')],['present',L('Present','हाज़िर')],['absent',L('Absent','गैरहाज़िर')],['unmarked',L('Unmarked','बाकी')]].map(function(p){return '<button class="pill'+(AFL===p[0]?' on':'')+'" data-afl="'+p[0]+'">'+p[1]+'</button>'}).join('')+
 '</div></div><div id="alist">'+attList()+'</div>';return h}
 function vWk(){var h='<datalist id="roles">'+t('roles').map(function(x){return'<option value="'+x+'">'}).join('')+'</datalist><div class="c"><label>'+t('name')+'</label><input id="wn"><label>'+t('phone')+'</label><input id="wp" type="tel"><label>'+t('rate')+'</label><input id="wr" type="number" min="0"><label>'+t('site')+'</label><input id="ws"><label>'+t('role')+'</label><input id="wt" list="roles"><button class="pb" id="aw">'+t('add')+'</button></div>';
@@ -249,13 +286,14 @@ return h}
 
 function calc(w){var d=0,p=mon;Object.keys(S.att).forEach(function(k){if(k.indexOf(p)===0){var r=S.att[k][w.id];if(r)d+=+r.h||0}});
 var a=0;S.adv.forEach(function(x){if(x.wid===w.id&&x.date.indexOf(p)===0)a+=+x.amt});
-var g=d*w.wage/8;return{d:d,g:g,a:a,n:g-a}}
+var carry=advCarry(w.id,p+'-01');
+var g=d*w.wage/8;return{d:d,g:g,a:a,carry:carry,n:g-a}}
 function vWg(){var h='<div class="c"><label>'+t('month')+'</label><input type="month" id="mm" value="'+mon+'"></div>';
 if(!S.workers.length)return h+'<div class="c sm">'+t('none')+'</div>';
 var tot=0;
 S.workers.forEach(function(w){var c=calc(w);tot+=c.n;var ph=String(w.phone||'').replace(/\D/g,'');if(ph.length===10)ph='91'+ph;
 var msg=w.name+' – '+mon+'\n'+t('days')+': '+c.d+'\n'+t('gross')+': '+money(c.g)+'\n'+t('adv')+': '+money(c.a)+'\n'+t('net')+': '+money(c.n);
-h+='<div class="c"><div class="r"><span><b>'+esc(w.name)+'</b> <span class="sm">'+esc(w.role||'')+'</span></span><span class="big">'+money(c.n)+'</span></div><div class="r sm"><span>'+t('days')+': '+c.d+'</span><span>'+t('gross')+' '+money(c.g)+'</span></div><div class="r sm"><span>'+t('adv')+'</span><span>− '+money(c.a)+'</span></div>'+
+h+='<div class="c"><div class="r"><span><b>'+esc(w.name)+'</b> <span class="sm">'+esc(w.role||'')+'</span></span><span class="big">'+money(c.n)+'</span></div><div class="r sm"><span>'+t('days')+': '+c.d+'</span><span>'+t('gross')+' '+money(c.g)+'</span></div><div class="r sm"><span>'+t('adv')+' ('+L('month','महीना')+')</span><span>− '+money(c.a)+'</span></div><div class="r sm"><span>'+L('Prior advance carry-forward','पिछला एडवांस बकाया')+'</span><span>'+money(c.carry)+'</span></div>'+
 '<a class="wa" target="_blank" rel="noopener" href="https://wa.me/'+ph+'?text='+encodeURIComponent(msg)+'">'+t('share')+'</a></div>'});
 h+='<div class="c r"><b>'+t('total')+'</b><span class="big">'+money(tot)+'</span></div>';
 h+='<button class="pb" id="xl" style="width:100%;margin:0 0 6px">'+t('xl')+'</button><div class="sm" id="xm" style="margin-bottom:10px"></div>';
@@ -285,15 +323,18 @@ MB.forEach(function(m){h+='<div class="c"><div class="r"><span>'+esc(m.email)+'<
 if(CO.role==='owner')h+='<div class="c"><label>'+L('Add a team member (their email)','टीम सदस्य जोड़ें (उनका ईमेल)')+'</label><input id="ne" type="email"><button class="pb" id="am">'+L('Add member','सदस्य जोड़ें')+'</button></div>';
 if(CO.role==='owner')h+=pushCard();
 h+='<div class="c"><label>'+L('Change my password','मेरा पासवर्ड बदलें')+'</label><input id="np" type="password" placeholder="'+L('New password, at least 6 characters','नया पासवर्ड, कम से कम 6 अक्षर')+'"><button class="pb" id="cp">'+L('Change password','पासवर्ड बदलें')+'</button></div>';return h}
-function drawGate(){document.getElementById('nv').innerHTML='';document.getElementById('who').innerHTML='';document.getElementById('savebar').innerHTML='';renderOffBanner();var h='';
+function drawGate(){document.getElementById('nv').innerHTML='';document.getElementById('who').innerHTML='';document.getElementById('savebar').innerHTML='';document.getElementById('bkbanner').innerHTML='';renderUpdateBanner();renderOffBanner();var h='';
 if(view==='boot')h='<div class="c sm">'+L('Loading…','लोड हो रहा है…')+'</div>';
 else if(view==='auth')h='<div class="c"><b>'+L('Log in or create an account','लॉग इन करें या खाता बनाएँ')+'</b><label>'+L('Email','ईमेल')+'</label><input id="em" type="email" autocomplete="username" value="'+esc(gem)+'"><label>'+L('Password','पासवर्ड')+'</label><input id="pw" type="password" autocomplete="current-password"><label style="display:flex;align-items:center;gap:8px;margin-top:8px"><input type="checkbox" id="sp" style="width:auto"> '+L('Show password','पासवर्ड दिखाएँ')+'</label><button class="pb" id="lin">'+L('Log in','लॉग इन')+'</button> <button class="lg" id="sup" style="margin-left:6px">'+L('Sign up','साइन अप')+'</button><div style="margin-top:10px"><button class="x" id="fp" style="color:var(--ac)">'+L('Forgot password?','पासवर्ड भूल गए?')+'</button> &nbsp; <button class="x" id="rs" style="color:var(--ac)">'+L('Resend confirmation email','पुष्टि ईमेल फिर भेजें')+'</button></div><p class="sm" id="gm">'+esc(gmsg)+'</p></div>';
 else h='<div class="c"><b>'+L('You are not in any company yet','आप अभी किसी कंपनी में नहीं हैं')+'</b><div class="sm" style="margin-top:6px">'+L('Logged in as','लॉग इन:')+' <b>'+esc(SS.email)+'</b></div></div><div class="c"><b>'+L('Were you invited by an owner or manager?','क्या मालिक या मैनेजर ने आपको बुलाया है?')+'</b><div class="sm">'+L('Then do not create a company. Ask them to add exactly this email in their Team tab, then tap the button below.','तो कंपनी न बनाएँ। उनसे कहें कि वे यही ईमेल अपने टीम टैब में जोड़ें, फिर नीचे का बटन दबाएँ।')+'</div><button class="pb" id="ck">'+L('Check again','फिर जाँचें')+'</button></div><div class="c"><b>'+L('Starting your own business?','क्या आप अपना खुद का काम शुरू कर रहे हैं?')+'</b><div class="sm">'+L('Create a new company. You become its owner and can invite your own team. Its data is kept separate from every other company.','नई कंपनी बनाएँ। आप उसके मालिक होंगे और अपनी टीम जोड़ सकेंगे। इसका डेटा दूसरी कंपनियों से अलग रहता है।')+'</div><label>'+L('Company name','कंपनी का नाम')+'</label><input id="cn"><button class="pb" id="mk">'+L('Create my own company','मेरी अपनी कंपनी बनाएँ')+'</button></div><div class="c"><button class="x" id="lo" style="color:var(--ac)">'+L('Log out','लॉग आउट')+'</button></div>';
 document.getElementById('m').innerHTML=h}
-function draw(){if(view!=='app')return drawGate();cacheSave();renderOffBanner();nav();document.getElementById('m').innerHTML=tab==='att'?vAtt():tab==='wk'?vWk():tab==='sl'?vSl():tab==='hs'?vHs():tab==='tm'?vTm():vWg();renderSaveBar()}
+function draw(){if(view!=='app')return drawGate();cacheSave();renderUpdateBanner();renderOffBanner();renderBackupBanner();nav();document.getElementById('m').innerHTML=tab==='att'?vAtt():tab==='wk'?vWk():tab==='sl'?vSl():tab==='hs'?vHs():tab==='tm'?vTm():vWg();renderSaveBar()}
 document.addEventListener('click',function(e){if(e.target.id==='tundo'&&lastUndo){var fn=lastUndo;lastUndo=null;document.getElementById('toast').style.display='none';run(fn);return}
 var b=e.target.closest('button');if(!b)return;run(async function(){
 var d=b.dataset,em=function(){return g('em').trim().toLowerCase()};
+if(b.id==='applyupd'&&waitingSW){waitingSW.postMessage({type:'SKIP_WAITING'});return}
+if(b.id==='bkdim'){backupDismissed=true;renderBackupBanner();return}
+if(b.id==='bkdl'){tab='wg';draw();await exportXl();return}
 if(b.id==='lg'){S.lang=S.lang==='en'?'hi':'en';save();return draw()}
 if(b.id==='lo'){if((Q().length||dirtyCount())&&!confirm(L('Some changes have not uploaded or saved yet and will be lost. Log out anyway?','कुछ बदलाव सेव या अपलोड नहीं हुए हैं और खो जाएँगे। फिर भी लॉग आउट करें?')))return;return logout()}
 if(b.id==='rf'){if(!confirmLeaveAtt())return;pendingAtt={};await syncAll();return draw()}
@@ -304,11 +345,16 @@ if(sr.j&&sr.j.access_token){setSess(sr.j);await openApp();return draw()}
 gmsg=L('If this email is new, we sent a confirmation link. Check Spam too, click it, then log in. If you already signed up, just log in, or use Forgot password.','अगर यह ईमेल नया है तो हमने पुष्टि लिंक भेजा है। स्पैम भी देखें, लिंक दबाएँ, फिर लॉग इन करें। अगर आप पहले साइन अप कर चुके हैं तो सीधे लॉग इन करें या पासवर्ड भूल गए पर जाएँ।');return draw()}
 if(b.id==='rs'){gem=em();if(!gem)return msg(L('Enter your email first','पहले अपना ईमेल लिखें'));await api('/auth/v1/resend',{method:'POST',anon:1,body:{type:'signup',email:gem}});gmsg=L('If this email has an unconfirmed account, a new confirmation link was sent. Check Spam too.','अगर इस ईमेल का खाता अभी पुष्ट नहीं है तो नया पुष्टि लिंक भेजा गया है। स्पैम भी देखें।');return draw()}
 if(b.id==='fp'){gem=em();await api('/auth/v1/recover',{method:'POST',anon:1,body:{email:em()}});gmsg=L('If this email has an account, a reset link was sent. After you click it you will be logged in; then change your password in the Team tab.','अगर इस ईमेल का खाता है तो रीसेट लिंक भेजा गया है। लिंक दबाने पर आप लॉग इन हो जाएँगे; फिर टीम टैब में पासवर्ड बदलें।');return draw()}
-if(b.id==='ck'){await openApp();if(view==='company')msg(L('No invitation found yet for ','अभी कोई निमंत्रण नहीं मिला: ')+SS.email+L('. Ask the owner to add exactly this email in the Team tab, then tap Check again.','। मालिक से कहें कि यही ईमेल टीम टैब में जोड़ें, फिर फिर जाँचें दबाएँ।'));return draw()}
+if(b.id==='ck'){await openApp();if(view==='company')msg(L('No invitation found yet for ','अभी कोई निमंत्रण नहीं मिला: ')+SS.email+L('. Ask the owner to add exactly this email in their Team tab, then tap Check again.','। मालिक से कहें कि यही ईमेल टीम टैब में जोड़ें, फिर फिर जाँचें दबाएँ।'));return draw()}
 if(b.id==='mk'){var n0=g('cn').trim();if(!n0)return;if(!confirm(L('Create a NEW company? Only do this if you are starting your own business, not if you were invited.','क्या नई कंपनी बनानी है? यह तभी करें जब आप अपना काम शुरू कर रहे हों, आमंत्रित होने पर नहीं।')))return;await api('/rest/v1/rpc/create_company',{method:'POST',body:{cname:n0}});await openApp();return draw()}
 if(d.tab){if(d.tab!==tab&&tab==='att'&&!confirmLeaveAtt())return;if(d.tab!==tab&&tab==='att')pendingAtt={};tab=d.tab;draw();if(tab==='hs'){await loadHist();draw()}if(tab==='tm'){await pushState();draw()}return}
 if(b.id==='pon'){await pushOn();await pushState();msg(L('Notifications are on','नोटिफिकेशन चालू हो गए'));return draw()}
 if(b.id==='poff'){await pushOff();await pushState();return draw()}
+if(d.ppk){var elId='pp_'+d.ppk.replace(/[^a-zA-Z0-9_-]/g,'_'),inp=document.getElementById(elId),val=inp?+inp.value:0,p2=d.ppk.split('|');
+if(!(val>0))return msg(L('Enter a payment amount above 0','0 से बड़ी भुगतान रकम लिखें'));
+var stVal=String(Math.round(val));
+await W('POST','/rest/v1/paid_slips?on_conflict=worker_id,week_start',{company_id:C(),worker_id:p2[1],week_start:p2[0],paid_on:stVal},{Prefer:'resolution=merge-duplicates,return=minimal'});
+S.paid[d.ppk]=stVal;msg(L('Partial payment saved','आंशिक भुगतान सेव हो गया'));return draw()}
 if(d.pk){var p=d.pk.split('|');if(S.paid[d.pk]){await W('DELETE','/rest/v1/paid_slips?worker_id=eq.'+p[1]+'&week_start=eq.'+p[0]);delete S.paid[d.pk]}else{await W('POST','/rest/v1/paid_slips?on_conflict=worker_id,week_start',{company_id:C(),worker_id:p[1],week_start:p[0],paid_on:today},{Prefer:'resolution=merge-duplicates,return=minimal'});S.paid[d.pk]=today}return draw()}
 if(b.id==='pdf')return exportPdf();
 if(b.id==='xl')return exportXl();
@@ -334,6 +380,7 @@ document.addEventListener('change',function(e){var i=e.target;run(async function
 if(i.id==='sp'){document.getElementById('pw').type=i.checked?'text':'password'}
 else if(i.id==='cosw'){if(!confirmLeaveAtt()){i.value=CO.id;return}pendingAtt={};CO=MS.filter(function(m){return m.id===i.value})[0];try{localStorage.setItem('wt_co_'+SS.uid,CO.id)}catch(e){}HS=[];tab='att';await syncAll();draw()}
 else if(i.id==='dd'){if(!confirmLeaveAtt()){i.value=day;return}pendingAtt={};day=i.value||today;draw()}
+else if(i.id==='asite'){ASITE=i.value||'all';draw()}
 else if(i.id==='wkp'){wk=i.value||wk;draw()}
 else if(i.id==='mm'){mon=i.value||mon;draw()}
 else if(i.dataset.h){var v=i.value===''?null:+i.value;if(v!==null&&isNaN(v))v=null;setDraftH(i.dataset.h,v);draw()}
@@ -355,12 +402,12 @@ window.addEventListener('beforeunload',function(e){if(dirtyCount()){e.preventDef
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&view==='app'&&!dirtyCount())run(async function(){await syncAll();draw()})});
 function ser(s){var p=s.split('-');return Date.UTC(+p[0],+p[1]-1,+p[2])/864e5+25569}
 async function exportXl(){
-var msg=document.getElementById('xm');msg.textContent='';
+var msgEl=document.getElementById('xm');if(msgEl)msgEl.textContent='';
 var rows=[];Object.keys(S.att).sort().forEach(function(d){S.workers.forEach(function(w){var r=S.att[d][w.id];if(r&&r.h!=null&&r.h!==''){rows.push({d:d,w:w,h:+r.h})}})});
 var advs=S.adv.filter(function(a){return wid(a.wid)}).sort(function(a,b){return a.date<b.date?-1:1});
-if(!S.workers.length||(!rows.length&&!advs.length)){msg.textContent=t('xn');return}
+if(!S.workers.length||(!rows.length&&!advs.length)){if(msgEl)msgEl.textContent=t('xn');return}
 var dl=null;try{dl=DL}catch(e){}
-if(!dl||!window.XLSX){msg.textContent=t('xe');return}
+if(!dl||!window.XLSX){if(msgEl)msgEl.textContent=t('xe');return}
 var X=XLSX,nW=S.workers.length,WR=nW+1,M=Math.max(2,rows.length+1),AM=Math.max(2,advs.length+1),MN='#,##0.00';
 var wb=X.utils.book_new();
 var ds=[];rows.forEach(function(x){if(ds.indexOf(x.d)<0)ds.push(x.d)});ds.sort();
@@ -423,7 +470,7 @@ s4['F'+r]={t:'n',v:q.e-q.a,f:'D'+r+'-E'+r,z:MN}});
 s4['!cols']=[{wch:12},{wch:22},{wch:14},{wch:16},{wch:16},{wch:24},{wch:20}];
 X.utils.book_append_sheet(wb,s4,'Monthly Summary');
 var alld=rows.map(function(x){return x.d}).concat(advs.map(function(a){return a.date})).sort();
-var a5=[['Week start','Week end','Worker','Category','Hours','Earned (₹)','Advance (₹)','Amount to pay (₹)','Paid on']],wm=[];
+var a5=[['Week start','Week end','Worker','Category','Hours','Earned (₹)','Advance (₹)','Amount to pay (₹)','Paid status']],wm=[];
 var st=wk,mx=alld[alld.length-1];while(st>alld[0])st=addDays(st,-7);
 for(;st<=mx;st=addDays(st,7)){var en=addDays(st,6);S.workers.forEach(function(w){var h=0,e=0,ad=0;
 rows.forEach(function(x){if(x.w.id===w.id&&x.d>=st&&x.d<=en){h+=x.h;e+=x.h*w.wage/8}});
@@ -441,10 +488,17 @@ s5['!cols']=[{wch:14},{wch:14},{wch:22},{wch:18},{wch:10},{wch:14},{wch:14},{wch
 X.utils.book_append_sheet(wb,s5,'Weekly Slips');
 try{var hh=(await api('/rest/v1/history?company_id=eq.'+CO.id+'&order=at.desc&limit=1000')).j;var l0=S.lang;S.lang='en';var a6=[['Time','Changed by','What changed']].concat(hh.map(function(x){return[new Date(x.at).toLocaleString(),x.user_email||'',desc(x)]}));S.lang=l0;var s6=X.utils.aoa_to_sheet(a6);s6['!cols']=[{wch:22},{wch:28},{wch:90}];X.utils.book_append_sheet(wb,s6,'History')}catch(e){}
 var out=X.write(wb,{bookType:'xlsx',type:'array'});
-try{await dl.save({filename:'Worker_Wage_Record_'+today+'.xlsx',data:out})}catch(e){if(!e||e.code!=='declined')msg.textContent=t('xe')}
+try{await dl.save({filename:'Worker_Wage_Record_'+today+'.xlsx',data:out});try{if(CO)localStorage.setItem('wt_last_backup_'+CO.id,today)}catch(e){};renderBackupBanner()}catch(e){if(!e||e.code!=='declined'){if(msgEl)msgEl.textContent=t('xe')}}
 }
 start();
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(reg){
+function watch(sw){if(!sw)return;sw.addEventListener('statechange',function(){if(sw.state==='installed'&&navigator.serviceWorker.controller){waitingSW=sw;renderUpdateBanner()}})}
+if(reg.waiting&&navigator.serviceWorker.controller){waitingSW=reg.waiting;renderUpdateBanner()}
+watch(reg.installing);
+reg.addEventListener('updatefound',function(){watch(reg.installing)});
+var refreshing=false;
+navigator.serviceWorker.addEventListener('controllerchange',function(){if(refreshing)return;refreshing=true;location.reload()});
+}).catch(function(){})})}
 </script>
 </body>
 </html>
