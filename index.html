@@ -22,7 +22,8 @@ body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-appl
 header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 h1{font-size:20px;margin:0}
 button,input,select{font:inherit;color:inherit}
-.lg{background:var(--card);border:1px solid var(--ln);border-radius:8px;padding:6px 10px;cursor:pointer}
+.lg{background:var(--card);border:1px solid var(--ln);border-radius:8px;padding:6px 10px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.lg:disabled,.pb:disabled{opacity:.65;cursor:not-allowed}
 nav{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
 nav button{flex:1;padding:10px;border:1px solid var(--ln);background:var(--card);border-radius:10px;cursor:pointer;font-weight:600}
 nav button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
@@ -38,7 +39,6 @@ input,select{width:100%;padding:9px;border:1px solid var(--ln);border-radius:8px
 .pr .A.on{background:var(--no);color:#fff;border-color:var(--no)}
 .pr button.qon{background:var(--ac);color:#fff;border-color:var(--ac)}
 .pb{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:10px 14px;cursor:pointer;font-weight:600;margin-top:10px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
-.pb:disabled{opacity:.65;cursor:not-allowed}
 .sm{font-size:13px;color:var(--mu)}
 .r{display:flex;justify-content:space-between;gap:8px;padding:3px 0}
 .x{background:none;border:0;color:var(--no);cursor:pointer;font-size:13px}
@@ -59,7 +59,7 @@ a.wa{display:inline-block;margin-top:8px;color:var(--ok);font-weight:600;text-de
 .pill.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 .savebar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--ln);padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));z-index:10;box-shadow:0 -4px 14px rgba(0,0,0,.1)}
 .savebar-in{max-width:640px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px}
-.spin{width:14px;height:14px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;display:inline-block;animation:sp .7s linear infinite}
+.spin{width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;display:inline-block;animation:sp .7s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 .payrow{display:flex;gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap}
 .payrow input{width:130px;padding:6px 8px;font-size:14px}
@@ -86,7 +86,7 @@ hi:{att:'हाज़िरी',wk:'मज़दूर',wg:'मज़दूर�
 var S={workers:[],att:{},adv:[],paid:{},lang:'en'},tab='att',today=new Date().toISOString().slice(0,10),day=today,mon=today.slice(0,7);
 try{S.lang=localStorage.getItem('wt_lang')||'en'}catch(e){}
 function save(){try{localStorage.setItem('wt_lang',S.lang)}catch(e){}}
-var KEY='sb_publishable_2HKdQam7zFqVGl7cXPjNYw_I_hnKg_1',URL_='https://roehzxuuxyagxdmpkalb.supabase.co',SS=null,CO=null,MB=[],HS=[],view='boot',gmsg='',gem='';
+var KEY='sb_publishable_2HKdQam7zFqVGl7cXPjNYw_I_hnKg_1',URL_='https://roehzxuuxyagxdmpkalb.supabase.co',SS=null,CO=null,MB=[],HS=[],view='boot',gmsg='',gem='',authBusy='';
 var pendingAtt={},attSaving=false,AF='',AFL='all',ASITE='all',lastUndo=null,waitingSW=null,backupDismissed=false;
 try{SS=JSON.parse(localStorage.getItem('wt_sess'))}catch(e){}
 function setSess(j){SS=j?{at:j.access_token,rt:j.refresh_token,exp:Date.now()/1000+(j.expires_in||3600),uid:j.user.id,email:j.user.email}:null;try{if(SS)localStorage.setItem('wt_sess',JSON.stringify(SS));else localStorage.removeItem('wt_sess')}catch(e){}}
@@ -100,11 +100,11 @@ return{j:j}}
 async function refresh(){try{var r=await api('/auth/v1/token?grant_type=refresh_token',{method:'POST',anon:1,body:{refresh_token:SS.rt}});setSess(r.j)}catch(e){if(!e.net){setSess(null);view='auth'}throw e}}
 async function all(p){var out=[],f=0;for(;;){var r=await api(p+'&limit=1000&offset='+f);out=out.concat(r.j||[]);if((r.j||[]).length<1000)break;f+=1000}return out}
 async function loadAll(){var c='company_id=eq.'+CO.id,since=addDays(today,-400);
-var R=await Promise.all([all('/rest/v1/workers?'+c+'&order=created_at,id'),all('/rest/v1/attendance?'+c+'&work_date=gte.'+since+'&select=worker_id,work_date,hours&order=work_date,worker_id'),all('/rest/v1/advances?'+c+'&select=id,worker_id,adv_date,amount&order=adv_date,id'),all('/rest/v1/paid_slips?'+c+'&select=worker_id,week_start,paid_on&order=week_start,worker_id'),all('/rest/v1/members?'+c+'&select=id,user_id,email,role&order=created_at,id')]);
+var R=await Promise.all([all('/rest/v1/workers?'+c+'&order=created_at,id'),all('/rest/v1/attendance?'+c+'&work_date=gte.'+since+'&select=worker_id,work_date,hours&order=work_date,worker_id'),all('/rest/v1/advances?'+c+'&select=id,worker_id,adv_date,amount&order=adv_date,id'),all('/rest/v1/paid_slips?'+c+'&select=worker_id,week_start,paid_on,paid_amount&order=week_start,worker_id'),all('/rest/v1/members?'+c+'&select=id,user_id,email,role&order=created_at,id')]);
 S.workers=R[0].map(function(w){return{id:w.id,name:w.name,phone:w.phone||'',wage:+w.wage,site:w.site||'',role:w.category||''}});
 S.att={};R[1].forEach(function(a){(S.att[a.work_date]=S.att[a.work_date]||{})[a.worker_id]={h:+a.hours}});
 S.adv=R[2].map(function(a){return{id:a.id,wid:a.worker_id,date:a.adv_date,amt:+a.amount}});
-S.paid={};R[3].forEach(function(p){S.paid[p.week_start+'|'+p.worker_id]=p.paid_on});MB=R[4]}
+S.paid={};R[3].forEach(function(p){var k=p.week_start+'|'+p.worker_id;S.paid[k]=(p.paid_amount!=null&&+p.paid_amount>0)?+p.paid_amount:p.paid_on});MB=R[4]}
 var MS=[];
 var OFF=false;
 function L(a,b){return S.lang==='hi'?b:a}
@@ -148,8 +148,9 @@ if(hs.indexOf('access_token=')>=0){var q=new URLSearchParams(hs);try{history.rep
 try{var u=await fetch(URL_+'/auth/v1/user',{headers:{apikey:KEY,Authorization:'Bearer '+q.get('access_token')}}).then(function(r){return r.json()});
 setSess({access_token:q.get('access_token'),refresh_token:q.get('refresh_token'),expires_in:+q.get('expires_in'),user:u});gmsg=L('Email confirmed.','ईमेल की पुष्टि हो गई।')}catch(e){}}
 if(!SS){view='auth';return draw()}
+view='boot';draw();
 try{await openApp()}catch(e){if(e.net&&loadCache()){view='app'}else if(e.net){gmsg=L('No internet. Connect once to load your data.','इंटरनेट नहीं है। डेटा लोड करने के लिए एक बार इंटरनेट से जुड़ें।');view='auth'}else{gmsg=nice(e.message);setSess(null);view='auth'}}draw()}
-async function logout(){try{await pushOff()}catch(e){}try{await api('/auth/v1/logout',{method:'POST'})}catch(e){}setSess(null);setQ([]);pendingAtt={};try{localStorage.removeItem('wt_cache')}catch(e){}CO=null;MS=[];S.workers=[];S.att={};S.adv=[];S.paid={};MB=[];HS=[];view='auth';gmsg='';draw()}
+async function logout(){try{await pushOff()}catch(e){}try{await api('/auth/v1/logout',{method:'POST'})}catch(e){}setSess(null);setQ([]);pendingAtt={};authBusy='';try{localStorage.removeItem('wt_cache')}catch(e){}CO=null;MS=[];S.workers=[];S.att={};S.adv=[];S.paid={};MB=[];HS=[];view='auth';gmsg='';draw()}
 function msg(x,undoLabel,undoFn){var e=document.getElementById('toast'),m=document.getElementById('tmsg'),u=document.getElementById('tundo');
 m.textContent=x;
 if(undoFn){lastUndo=undoFn;u.textContent=undoLabel||L('Undo','वापस लें');u.style.display='inline-block'}else{lastUndo=null;u.style.display='none'}
@@ -324,8 +325,8 @@ if(CO.role==='owner')h+='<div class="c"><label>'+L('Add a team member (their ema
 if(CO.role==='owner')h+=pushCard();
 h+='<div class="c"><label>'+L('Change my password','मेरा पासवर्ड बदलें')+'</label><input id="np" type="password" placeholder="'+L('New password, at least 6 characters','नया पासवर्ड, कम से कम 6 अक्षर')+'"><button class="pb" id="cp">'+L('Change password','पासवर्ड बदलें')+'</button></div>';return h}
 function drawGate(){document.getElementById('nv').innerHTML='';document.getElementById('who').innerHTML='';document.getElementById('savebar').innerHTML='';document.getElementById('bkbanner').innerHTML='';renderUpdateBanner();renderOffBanner();var h='';
-if(view==='boot')h='<div class="c sm">'+L('Loading…','लोड हो रहा है…')+'</div>';
-else if(view==='auth')h='<div class="c"><b>'+L('Log in or create an account','लॉग इन करें या खाता बनाएँ')+'</b><label>'+L('Email','ईमेल')+'</label><input id="em" type="email" autocomplete="username" value="'+esc(gem)+'"><label>'+L('Password','पासवर्ड')+'</label><input id="pw" type="password" autocomplete="current-password"><label style="display:flex;align-items:center;gap:8px;margin-top:8px"><input type="checkbox" id="sp" style="width:auto"> '+L('Show password','पासवर्ड दिखाएँ')+'</label><button class="pb" id="lin">'+L('Log in','लॉग इन')+'</button> <button class="lg" id="sup" style="margin-left:6px">'+L('Sign up','साइन अप')+'</button><div style="margin-top:10px"><button class="x" id="fp" style="color:var(--ac)">'+L('Forgot password?','पासवर्ड भूल गए?')+'</button> &nbsp; <button class="x" id="rs" style="color:var(--ac)">'+L('Resend confirmation email','पुष्टि ईमेल फिर भेजें')+'</button></div><p class="sm" id="gm">'+esc(gmsg)+'</p></div>';
+if(view==='boot')h='<div class="c sm" style="display:flex;align-items:center;gap:8px"><span class="spin"></span> '+L('Loading…','लोड हो रहा है…')+'</div>';
+else if(view==='auth')h='<div class="c"><b>'+L('Log in or create an account','लॉग इन करें या खाता बनाएँ')+'</b><label>'+L('Email','ईमेल')+'</label><input id="em" type="email" autocomplete="username" value="'+esc(gem)+'"'+(authBusy?' disabled':'')+'><label>'+L('Password','पासवर्ड')+'</label><input id="pw" type="password" autocomplete="current-password"'+(authBusy?' disabled':'')+'><label style="display:flex;align-items:center;gap:8px;margin-top:8px"><input type="checkbox" id="sp" style="width:auto"'+(authBusy?' disabled':'')+'> '+L('Show password','पासवर्ड दिखाएँ')+'</label><button class="pb" id="lin"'+(authBusy?' disabled':'')+'>'+(authBusy==='lin'?'<span class="spin"></span> '+L('Logging in…','लॉग इन हो रहा है…'):L('Log in','लॉग इन'))+'</button> <button class="lg" id="sup" style="margin-left:6px"'+(authBusy?' disabled':'')+'>'+(authBusy==='sup'?'<span class="spin"></span> '+L('Signing up…','साइन अप हो रहा है…'):L('Sign up','साइन अप'))+'</button><div style="margin-top:10px"><button class="x" id="fp" style="color:var(--ac)"'+(authBusy?' disabled':'')+'>'+L('Forgot password?','पासवर्ड भूल गए?')+'</button> &nbsp; <button class="x" id="rs" style="color:var(--ac)"'+(authBusy?' disabled':'')+'>'+L('Resend confirmation email','पुष्टि ईमेल फिर भेजें')+'</button></div><p class="sm" id="gm">'+esc(gmsg)+'</p></div>';
 else h='<div class="c"><b>'+L('You are not in any company yet','आप अभी किसी कंपनी में नहीं हैं')+'</b><div class="sm" style="margin-top:6px">'+L('Logged in as','लॉग इन:')+' <b>'+esc(SS.email)+'</b></div></div><div class="c"><b>'+L('Were you invited by an owner or manager?','क्या मालिक या मैनेजर ने आपको बुलाया है?')+'</b><div class="sm">'+L('Then do not create a company. Ask them to add exactly this email in their Team tab, then tap the button below.','तो कंपनी न बनाएँ। उनसे कहें कि वे यही ईमेल अपने टीम टैब में जोड़ें, फिर नीचे का बटन दबाएँ।')+'</div><button class="pb" id="ck">'+L('Check again','फिर जाँचें')+'</button></div><div class="c"><b>'+L('Starting your own business?','क्या आप अपना खुद का काम शुरू कर रहे हैं?')+'</b><div class="sm">'+L('Create a new company. You become its owner and can invite your own team. Its data is kept separate from every other company.','नई कंपनी बनाएँ। आप उसके मालिक होंगे और अपनी टीम जोड़ सकेंगे। इसका डेटा दूसरी कंपनियों से अलग रहता है।')+'</div><label>'+L('Company name','कंपनी का नाम')+'</label><input id="cn"><button class="pb" id="mk">'+L('Create my own company','मेरी अपनी कंपनी बनाएँ')+'</button></div><div class="c"><button class="x" id="lo" style="color:var(--ac)">'+L('Log out','लॉग आउट')+'</button></div>';
 document.getElementById('m').innerHTML=h}
 function draw(){if(view!=='app')return drawGate();cacheSave();renderUpdateBanner();renderOffBanner();renderBackupBanner();nav();document.getElementById('m').innerHTML=tab==='att'?vAtt():tab==='wk'?vWk():tab==='sl'?vSl():tab==='hs'?vHs():tab==='tm'?vTm():vWg();renderSaveBar()}
@@ -338,11 +339,14 @@ if(b.id==='bkdl'){tab='wg';draw();await exportXl();return}
 if(b.id==='lg'){S.lang=S.lang==='en'?'hi':'en';save();return draw()}
 if(b.id==='lo'){if((Q().length||dirtyCount())&&!confirm(L('Some changes have not uploaded or saved yet and will be lost. Log out anyway?','कुछ बदलाव सेव या अपलोड नहीं हुए हैं और खो जाएँगे। फिर भी लॉग आउट करें?')))return;return logout()}
 if(b.id==='rf'){if(!confirmLeaveAtt())return;pendingAtt={};await syncAll();return draw()}
-if(b.id==='lin'){gem=em();var r=await api('/auth/v1/token?grant_type=password',{method:'POST',anon:1,body:{email:em(),password:g('pw')}});setSess(r.j);gmsg='';await openApp();return draw()}
-if(b.id==='sup'){gem=em();if(!gem)return msg(L('Enter your email','अपना ईमेल लिखें'));if(g('pw').length<6)return msg(L('Password must be at least 6 characters','पासवर्ड कम से कम 6 अक्षर का हो'));
+if(b.id==='lin'||b.id==='sup'){if(authBusy)return;authBusy=b.id;drawGate();
+try{if(b.id==='lin'){gem=em();var r=await api('/auth/v1/token?grant_type=password',{method:'POST',anon:1,body:{email:em(),password:g('pw')}});setSess(r.j);gmsg='';await openApp();authBusy='';return draw()}
+gem=em();if(!gem){authBusy='';drawGate();return msg(L('Enter your email','अपना ईमेल लिखें'))}
+if(g('pw').length<6){authBusy='';drawGate();return msg(L('Password must be at least 6 characters','पासवर्ड कम से कम 6 अक्षर का हो'))}
 var sr=await api('/auth/v1/signup',{method:'POST',anon:1,body:{email:gem,password:g('pw')}});
-if(sr.j&&sr.j.access_token){setSess(sr.j);await openApp();return draw()}
-gmsg=L('If this email is new, we sent a confirmation link. Check Spam too, click it, then log in. If you already signed up, just log in, or use Forgot password.','अगर यह ईमेल नया है तो हमने पुष्टि लिंक भेजा है। स्पैम भी देखें, लिंक दबाएँ, फिर लॉग इन करें। अगर आप पहले साइन अप कर चुके हैं तो सीधे लॉग इन करें या पासवर्ड भूल गए पर जाएँ।');return draw()}
+if(sr.j&&sr.j.access_token){setSess(sr.j);await openApp();authBusy='';return draw()}
+gmsg=L('If this email is new, we sent a confirmation link. Check Spam too, click it, then log in. If you already signed up, just log in, or use Forgot password.','अगर यह ईमेल नया है तो हमने पुष्टि लिंक भेजा है। स्पैम भी देखें, लिंक दबाएँ, फिर लॉग इन करें। अगर आप पहले साइन अप कर चुके हैं तो सीधे लॉग इन करें या पासवर्ड भूल गए पर जाएँ।');authBusy='';return draw()}
+catch(e){authBusy='';drawGate();throw e}}
 if(b.id==='rs'){gem=em();if(!gem)return msg(L('Enter your email first','पहले अपना ईमेल लिखें'));await api('/auth/v1/resend',{method:'POST',anon:1,body:{type:'signup',email:gem}});gmsg=L('If this email has an unconfirmed account, a new confirmation link was sent. Check Spam too.','अगर इस ईमेल का खाता अभी पुष्ट नहीं है तो नया पुष्टि लिंक भेजा गया है। स्पैम भी देखें।');return draw()}
 if(b.id==='fp'){gem=em();await api('/auth/v1/recover',{method:'POST',anon:1,body:{email:em()}});gmsg=L('If this email has an account, a reset link was sent. After you click it you will be logged in; then change your password in the Team tab.','अगर इस ईमेल का खाता है तो रीसेट लिंक भेजा गया है। लिंक दबाने पर आप लॉग इन हो जाएँगे; फिर टीम टैब में पासवर्ड बदलें।');return draw()}
 if(b.id==='ck'){await openApp();if(view==='company')msg(L('No invitation found yet for ','अभी कोई निमंत्रण नहीं मिला: ')+SS.email+L('. Ask the owner to add exactly this email in their Team tab, then tap Check again.','। मालिक से कहें कि यही ईमेल टीम टैब में जोड़ें, फिर फिर जाँचें दबाएँ।'));return draw()}
@@ -352,10 +356,10 @@ if(b.id==='pon'){await pushOn();await pushState();msg(L('Notifications are on','
 if(b.id==='poff'){await pushOff();await pushState();return draw()}
 if(d.ppk){var elId='pp_'+d.ppk.replace(/[^a-zA-Z0-9_-]/g,'_'),inp=document.getElementById(elId),val=inp?+inp.value:0,p2=d.ppk.split('|');
 if(!(val>0))return msg(L('Enter a payment amount above 0','0 से बड़ी भुगतान रकम लिखें'));
-var stVal=String(Math.round(val));
-await W('POST','/rest/v1/paid_slips?on_conflict=worker_id,week_start',{company_id:C(),worker_id:p2[1],week_start:p2[0],paid_on:stVal},{Prefer:'resolution=merge-duplicates,return=minimal'});
-S.paid[d.ppk]=stVal;msg(L('Partial payment saved','आंशिक भुगतान सेव हो गया'));return draw()}
-if(d.pk){var p=d.pk.split('|');if(S.paid[d.pk]){await W('DELETE','/rest/v1/paid_slips?worker_id=eq.'+p[1]+'&week_start=eq.'+p[0]);delete S.paid[d.pk]}else{await W('POST','/rest/v1/paid_slips?on_conflict=worker_id,week_start',{company_id:C(),worker_id:p[1],week_start:p[0],paid_on:today},{Prefer:'resolution=merge-duplicates,return=minimal'});S.paid[d.pk]=today}return draw()}
+var amt=Math.round(val);
+await W('POST','/rest/v1/paid_slips?on_conflict=worker_id,week_start',{company_id:C(),worker_id:p2[1],week_start:p2[0],paid_on:today,paid_amount:amt},{Prefer:'resolution=merge-duplicates,return=minimal'});
+S.paid[d.ppk]=amt;msg(L('Partial payment saved','आंशिक भुगतान सेव हो गया'));return draw()}
+if(d.pk){var p=d.pk.split('|');if(S.paid[d.pk]){await W('DELETE','/rest/v1/paid_slips?worker_id=eq.'+p[1]+'&week_start=eq.'+p[0]);delete S.paid[d.pk]}else{await W('POST','/rest/v1/paid_slips?on_conflict=worker_id,week_start',{company_id:C(),worker_id:p[1],week_start:p[0],paid_on:today,paid_amount:0},{Prefer:'resolution=merge-duplicates,return=minimal'});S.paid[d.pk]=today}return draw()}
 if(b.id==='pdf')return exportPdf();
 if(b.id==='xl')return exportXl();
 if(d.afl){AFL=d.afl;return draw()}
@@ -488,7 +492,7 @@ s5['!cols']=[{wch:14},{wch:14},{wch:22},{wch:18},{wch:10},{wch:14},{wch:14},{wch
 X.utils.book_append_sheet(wb,s5,'Weekly Slips');
 try{var hh=(await api('/rest/v1/history?company_id=eq.'+CO.id+'&order=at.desc&limit=1000')).j;var l0=S.lang;S.lang='en';var a6=[['Time','Changed by','What changed']].concat(hh.map(function(x){return[new Date(x.at).toLocaleString(),x.user_email||'',desc(x)]}));S.lang=l0;var s6=X.utils.aoa_to_sheet(a6);s6['!cols']=[{wch:22},{wch:28},{wch:90}];X.utils.book_append_sheet(wb,s6,'History')}catch(e){}
 var out=X.write(wb,{bookType:'xlsx',type:'array'});
-try{await dl.save({filename:'Worker_Wage_Record_'+today+'.xlsx',data:out});try{if(CO)localStorage.setItem('wt_last_backup_'+CO.id,today)}catch(e){};renderBackupBanner()}catch(e){if(!e||e.code!=='declined'){if(msgEl)msgEl.textContent=t('xe')}}
+try{await dl.save({filename:'Worker_Wage_Record_'+today+'.xlsx',data:out});try{if(CO)localStorage.setItem('wt_last_backup_'+CO.id,today)}catch(e){}renderBackupBanner()}catch(e){if(!e||e.code!=='declined'){if(msgEl)msgEl.textContent=t('xe')}}
 }
 start();
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(reg){
