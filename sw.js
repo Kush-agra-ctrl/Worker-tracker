@@ -1,4 +1,4 @@
-var C = 'wt-v6';
+var C = 'wt-v7';
 var LIBS = [
   'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'

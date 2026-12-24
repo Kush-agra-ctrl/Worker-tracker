@@ -39,6 +39,7 @@ input,select{width:100%;padding:9px;border:1px solid var(--ln);border-radius:8px
 .pr .A.on{background:var(--no);color:#fff;border-color:var(--no)}
 .pr button.qon{background:var(--ac);color:#fff;border-color:var(--ac)}
 .pb{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:10px 14px;cursor:pointer;font-weight:600;margin-top:10px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.pb:disabled{opacity:.65;cursor:not-allowed}
 .sm{font-size:13px;color:var(--mu)}
 .r{display:flex;justify-content:space-between;gap:8px;padding:3px 0}
 .x{background:none;border:0;color:var(--no);cursor:pointer;font-size:13px}
@@ -162,9 +163,9 @@ if(/not confirmed/i.test(m))return L('Your email is not confirmed yet. Click the
 if(/rate limit|too many|security purposes/i.test(m))return L('Too many emails were sent. Please wait a few minutes and try again, or ask the owner to create your account.','बहुत सारे ईमेल भेजे जा चुके हैं। कुछ मिनट रुककर फिर कोशिश करें, या मालिक से खाता बनवाएँ।');
 if(/already (registered|exists)/i.test(m))return L('This email already has an account. Log in, or use Forgot password.','इस ईमेल का खाता पहले से है। लॉग इन करें या पासवर्ड भूल गए दबाएँ।');
 return m}
-async function run(f){try{await f()}catch(e){var m=nice(e.message||String(e));if(view!=='app'){var gm=document.getElementById('gm');if(gm)gm.textContent=m;else msg(m)}else msg(m)}}
+async function run(f){try{await f()}catch(e){authBusy='';var m=nice(e.message||String(e));if(view!=='app'){drawGate();var gm=document.getElementById('gm');if(gm)gm.textContent=m;else msg(m)}else msg(m)}}
 function C(){return CO.id}
-function g(i){return document.getElementById(i).value}
+function g(i){var el=document.getElementById(i);return el?el.value:''}
 async function loadHist(){HS=(await api('/rest/v1/history?company_id=eq.'+CO.id+'&order=at.desc&limit=500')).j||[]}
 async function setHours(w,d,h){var r=(S.att[d]=S.att[d]||{});
 if(h==null||isNaN(h)){await W('DELETE','/rest/v1/attendance?worker_id=eq.'+w+'&work_date=eq.'+d);delete r[w]}
@@ -339,16 +340,19 @@ if(b.id==='bkdl'){tab='wg';draw();await exportXl();return}
 if(b.id==='lg'){S.lang=S.lang==='en'?'hi':'en';save();return draw()}
 if(b.id==='lo'){if((Q().length||dirtyCount())&&!confirm(L('Some changes have not uploaded or saved yet and will be lost. Log out anyway?','कुछ बदलाव सेव या अपलोड नहीं हुए हैं और खो जाएँगे। फिर भी लॉग आउट करें?')))return;return logout()}
 if(b.id==='rf'){if(!confirmLeaveAtt())return;pendingAtt={};await syncAll();return draw()}
-if(b.id==='lin'||b.id==='sup'){if(authBusy)return;authBusy=b.id;drawGate();
-try{if(b.id==='lin'){gem=em();var r=await api('/auth/v1/token?grant_type=password',{method:'POST',anon:1,body:{email:em(),password:g('pw')}});setSess(r.j);gmsg='';await openApp();authBusy='';return draw()}
-gem=em();if(!gem){authBusy='';drawGate();return msg(L('Enter your email','अपना ईमेल लिखें'))}
-if(g('pw').length<6){authBusy='';drawGate();return msg(L('Password must be at least 6 characters','पासवर्ड कम से कम 6 अक्षर का हो'))}
-var sr=await api('/auth/v1/signup',{method:'POST',anon:1,body:{email:gem,password:g('pw')}});
+if(b.id==='lin'||b.id==='sup'){if(authBusy)return;
+var emailVal=g('em').trim().toLowerCase(),passVal=g('pw');
+if(!emailVal)return msg(L('Enter your email','अपना ईमेल लिखें'));
+if(!passVal)return msg(L('Enter your password','अपना पासवर्ड लिखें'));
+authBusy=b.id;gem=emailVal;gmsg='';drawGate();
+try{if(b.id==='lin'){var r=await api('/auth/v1/token?grant_type=password',{method:'POST',anon:1,body:{email:emailVal,password:passVal}});setSess(r.j);gmsg='';await openApp();authBusy='';return draw()}
+if(passVal.length<6){authBusy='';drawGate();return msg(L('Password must be at least 6 characters','पासवर्ड कम से कम 6 अक्षर का हो'))}
+var sr=await api('/auth/v1/signup',{method:'POST',anon:1,body:{email:emailVal,password:passVal}});
 if(sr.j&&sr.j.access_token){setSess(sr.j);await openApp();authBusy='';return draw()}
 gmsg=L('If this email is new, we sent a confirmation link. Check Spam too, click it, then log in. If you already signed up, just log in, or use Forgot password.','अगर यह ईमेल नया है तो हमने पुष्टि लिंक भेजा है। स्पैम भी देखें, लिंक दबाएँ, फिर लॉग इन करें। अगर आप पहले साइन अप कर चुके हैं तो सीधे लॉग इन करें या पासवर्ड भूल गए पर जाएँ।');authBusy='';return draw()}
 catch(e){authBusy='';drawGate();throw e}}
 if(b.id==='rs'){gem=em();if(!gem)return msg(L('Enter your email first','पहले अपना ईमेल लिखें'));await api('/auth/v1/resend',{method:'POST',anon:1,body:{type:'signup',email:gem}});gmsg=L('If this email has an unconfirmed account, a new confirmation link was sent. Check Spam too.','अगर इस ईमेल का खाता अभी पुष्ट नहीं है तो नया पुष्टि लिंक भेजा गया है। स्पैम भी देखें।');return draw()}
-if(b.id==='fp'){gem=em();await api('/auth/v1/recover',{method:'POST',anon:1,body:{email:em()}});gmsg=L('If this email has an account, a reset link was sent. After you click it you will be logged in; then change your password in the Team tab.','अगर इस ईमेल का खाता है तो रीसेट लिंक भेजा गया है। लिंक दबाने पर आप लॉग इन हो जाएँगे; फिर टीम टैब में पासवर्ड बदलें।');return draw()}
+if(b.id==='fp'){gem=em();if(!gem)return msg(L('Enter your email first','पहले अपना ईमेल लिखें'));await api('/auth/v1/recover',{method:'POST',anon:1,body:{email:gem}});gmsg=L('If this email has an account, a reset link was sent. After you click it you will be logged in; then change your password in the Team tab.','अगर इस ईमेल का खाता है तो रीसेट लिंक भेजा गया है। लिंक दबाने पर आप लॉग इन हो जाएँगे; फिर टीम टैब में पासवर्ड बदलें।');return draw()}
 if(b.id==='ck'){await openApp();if(view==='company')msg(L('No invitation found yet for ','अभी कोई निमंत्रण नहीं मिला: ')+SS.email+L('. Ask the owner to add exactly this email in their Team tab, then tap Check again.','। मालिक से कहें कि यही ईमेल टीम टैब में जोड़ें, फिर फिर जाँचें दबाएँ।'));return draw()}
 if(b.id==='mk'){var n0=g('cn').trim();if(!n0)return;if(!confirm(L('Create a NEW company? Only do this if you are starting your own business, not if you were invited.','क्या नई कंपनी बनानी है? यह तभी करें जब आप अपना काम शुरू कर रहे हों, आमंत्रित होने पर नहीं।')))return;await api('/rest/v1/rpc/create_company',{method:'POST',body:{cname:n0}});await openApp();return draw()}
 if(d.tab){if(d.tab!==tab&&tab==='att'&&!confirmLeaveAtt())return;if(d.tab!==tab&&tab==='att')pendingAtt={};tab=d.tab;draw();if(tab==='hs'){await loadHist();draw()}if(tab==='tm'){await pushState();draw()}return}
@@ -393,6 +397,7 @@ if(f==='wage'){v2=+v2;if(!(v2>0)){i.value=w.wage;return}}if(f==='name'&&!v2){i.v
 var body={};body[f==='role'?'category':f]=v2;await W('PATCH','/rest/v1/workers?id=eq.'+w.id,body,{Prefer:'return=minimal'});w[f]=v2;msg(L('Saved','सेव हो गया'))}
 })});
 document.addEventListener('input',function(e){var i=e.target;
+if(i.id==='em'){gem=i.value.trim().toLowerCase();return}
 if(i.id==='hf'){HF=i.value;document.getElementById('hl').innerHTML=hList();return}
 if(i.id==='af'){AF=i.value;var al=document.getElementById('alist');if(al)al.innerHTML=attList();return}
 if(i.dataset.h){var v=i.value===''?null:+i.value;if(v!==null&&isNaN(v))v=null;setDraftH(i.dataset.h,v);
